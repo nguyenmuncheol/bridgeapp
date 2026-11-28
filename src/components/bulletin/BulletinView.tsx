@@ -627,6 +627,11 @@ const CSS = `
 .bl-root .cover .top{display:flex;justify-content:center;padding-top:.5mm}
 .bl-root .cover .logo{width:64mm;height:auto;display:block;background:none}
 
+/* 로고와 순서지 사이를 넓히고, 순서지(날짜 띠 + 순서)가 쪽 가운데쯤에 오도록
+   남는 공간의 일부를 위쪽 간격으로 씁니다. */
+.bl-root .cover .top{padding-bottom:10mm}
+.bl-root .cover .datebar{margin-top:auto}
+.bl-root .cover .order{margin-bottom:auto}
 .bl-root .datebar{margin-top:6mm;background:var(--navy);color:#fff;padding:3.4mm 5.4mm;
   display:flex;align-items:baseline;gap:5mm}
 .bl-root .datebar .d{font-size:calc(15pt * var(--ts));font-weight:700;letter-spacing:.01em;
