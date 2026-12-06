@@ -1139,6 +1139,8 @@ export default function Home() {
                 allUsers={users}
                 isGuest={isGuest || isPending || isUnrequestedPending || isRejected || isLeftBlocked}
                 onNavigate={handleSetCurrentTab}
+                openSubTab={subTabRequest.tab === 'home' ? subTabRequest.sub : ''}
+                openToken={subTabRequest.token}
               />
             ))}
 

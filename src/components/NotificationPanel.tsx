@@ -49,6 +49,7 @@ export function destinationOf(n: NotificationItem): { tab: string; sub: string }
   // ② 댓글·좋아요·공지는 그 글이 실제로 있는 게시판으로 보냅니다.
   switch (n.postCategory) {
     case 'NOTICE':       return { tab: 'home',    sub: '' }
+    case 'GRATITUDE':    return { tab: 'home',    sub: 'gratitude' }
     case 'MEMBER_NEWS':  return { tab: 'news',    sub: 'memberNews' }
     case 'PHOTO':        return { tab: 'sharing', sub: 'photo' }
     case 'PRAISE':       return { tab: 'sharing', sub: 'praise' }
