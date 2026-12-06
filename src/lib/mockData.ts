@@ -285,7 +285,7 @@ export interface PostItem {
   labriId?: string
   title: string
   content: string
-  category: 'PRAYER' | 'PRAISE' | 'PHOTO' | 'NOTICE' | 'LABRI' | 'MEMBER_NEWS'
+  category: 'PRAYER' | 'PRAISE' | 'PHOTO' | 'NOTICE' | 'LABRI' | 'MEMBER_NEWS' | 'GRATITUDE'
   createdAt: string
   likes: number
   likedUserIds?: string[]

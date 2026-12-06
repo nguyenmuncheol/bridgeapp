@@ -325,3 +325,34 @@ html[data-font-scale="4"] { font-size: 125%; }
   top: var(--vv-top, 0px);
   height: var(--vv-height, 100%);
 }
+
+/*
+ * ── 🎄 성탄 감사 트리 (src/components/gratitude/GratitudeTree.tsx) ──
+ * 반짝이는 전구 · 내리는 눈 · 새로 걸린 장식이 톡 튀어나오는 움직임.
+ * "움직임 줄이기"를 켠 분께는 모두 멈춘 그림으로 보여 줍니다.
+ */
+@keyframes gt-twinkle {
+  0%, 100% { opacity: 0.35; }
+  50%      { opacity: 1; }
+}
+@keyframes gt-snow {
+  from { transform: translate3d(0, -10vh, 0); }
+  to   { transform: translate3d(var(--gt-drift, 0px), 110vh, 0); }
+}
+@keyframes gt-pop {
+  0%   { transform: translate(-50%, -50%) scale(0.2); opacity: 0; }
+  70%  { transform: translate(-50%, -50%) scale(1.25); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes gt-glow {
+  0%, 100% { filter: drop-shadow(0 0 6px rgba(255, 214, 120, 0.7)); }
+  50%      { filter: drop-shadow(0 0 16px rgba(255, 214, 120, 1)); }
+}
+.gt-twinkle { animation: gt-twinkle 2.4s ease-in-out infinite; }
+.gt-snow    { animation: gt-snow linear infinite; }
+.gt-pop     { animation: gt-pop 0.5s ease-out both; }
+.gt-glow    { animation: gt-glow 3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .gt-twinkle, .gt-snow, .gt-pop, .gt-glow { animation: none; }
+  .gt-snow { display: none; }
+}

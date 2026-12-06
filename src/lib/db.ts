@@ -3,6 +3,7 @@ import { UserProfile, PostItem, PostAttachment, Role, MealCouponAccount, Notific
 import { invalidateCache } from './dataCache'
 import { toLocalDateStr, bulletinDateToSortable } from './dateUtils'
 import { BulletinContent, normalizeBulletinContent } from './bulletinContent'
+import { GratitudeItem, isoToChurchDate } from './gratitude'
 
 // ────────────────────────────────────────────────────────────────
 // 조회 실패 처리 원칙
@@ -679,6 +680,58 @@ export async function dbFetchPosts(category?: string): Promise<PostItem[]> {
   if (!data) return []
 
   return (data as unknown as PostRow[]).map(mapPostRow)
+}
+
+// ── 🎄 성탄 감사 트리 (src/lib/gratitude.ts) ──
+// 감사 글은 posts 에 category = 'GRATITUDE' 로 저장합니다. 댓글은 받지 않으므로 함께 가져오지 않습니다.
+// 하루 1개 규칙은 "하노이 날짜" 기준이라, 화면용으로 자른 날짜(createdAt) 대신 원본 시각으로 계산합니다.
+export async function dbFetchGratitudes(): Promise<GratitudeItem[]> {
+  const { data, error } = await supabase
+    .from('posts')
+    .select('id, author_id, author_name, content, created_at, likes, liked_user_ids, is_secret')
+    .eq('category', 'GRATITUDE')
+    .order('created_at', { ascending: false })
+  throwIfFetchFailed(error, '감사 트리')
+  if (!data) return []
+  return (data as unknown as PostRow[]).map(d => ({
+    id: d.id,
+    authorId: d.author_id,
+    authorName: d.author_name || '성도',
+    content: d.content || '',
+    churchDate: isoToChurchDate(d.created_at),
+    createdAtIso: d.created_at,
+    likes: d.likes || 0,
+    likedUserIds: d.liked_user_ids || [],
+    isSecret: Boolean(d.is_secret),
+  }))
+}
+
+/**
+ * 감사 걸기. 오늘 이미 걸었으면 서버가 23505(중복) 로 막고, alreadyToday 로 알려 줍니다.
+ * (화면에서도 막지만, 두 번 빨리 누르거나 창 두 개에서 쓰는 경우를 서버가 마저 막습니다)
+ */
+export async function dbCreateGratitude(input: {
+  authorId: string
+  authorName: string
+  content: string
+  isSecret: boolean
+}): Promise<{ error: { message?: string } | null; alreadyToday: boolean }> {
+  const content = input.content.trim()
+  const res = await supabase.from('posts').insert({
+    author_id: input.authorId,
+    author_name: input.authorName,
+    // 제목은 알림("○○님이 감사해요를 눌렀습니다")에 쓰입니다.
+    title: content.replace(/\s+/g, ' ').slice(0, 30),
+    content,
+    category: 'GRATITUDE',
+    is_secret: input.isSecret,
+    image_urls: [],
+    tags: [],
+    likes: 0,
+    liked_user_ids: [],
+  })
+  if (!res.error) invalidateCache('posts:')
+  return { error: res.error, alreadyToday: res.error?.code === '23505' }
 }
 
 /** 홈 화면 "최신 글" 띠에 띄우는 카테고리들. 공지(NOTICE)는 홈에 별도 섹션이 있어 뺍니다. */

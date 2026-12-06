@@ -25,6 +25,10 @@
 - **공지사항**: 세로 스크롤 UI, 관리자 공지 작성 및 🗑️ 삭제 기능
 - **헌금 계좌**: 헌금 계좌 번호 숫자만 클립보드 복사 (`110123456789`) 및 1초 소멸 토스트
 
+- **🎄 성탄 감사 트리 (12/6~12/20)**: 공지사항 칸 맨 위 카드 → 전체 화면 트리(`src/components/gratitude/GratitudeTree.tsx`)
+  - posts 에 `category = 'GRATITUDE'` 로 저장, 하루 1개(서버 유니크 인덱스, 하노이 날짜), 감사 카드 자동 회전, 순위 없음(내 연속 기록만)
+  - 기간·규칙 숫자는 `src/lib/gratitude.ts`, 서버 설정은 `supabase/migrations/20261206090000_gratitude_tree.sql`
+
 ### 📅 2) NewsTab (`src/components/news/NewsTab.tsx`)
 - **출석체크 버튼 강조**: 미완료 시 `🚨 8월9일(일) 출석체크` (rose 파동 애니메이션), 완료 시 `✅ 출석체크 완료` (emerald)
 - **출석체크 UI**: 전원 출석 단축 버튼, 결석 사유 선택사항(optional), 결석 태그 5종 (`[출근/출장, 여행, 아파요, 개인사정, 가족방문]`)

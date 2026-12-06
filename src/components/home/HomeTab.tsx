@@ -3,8 +3,9 @@
 import { useState, useMemo, useRef, useId } from 'react'
 import { Check, Copy, ChevronRight, FileText, Megaphone, CreditCard, Church, Info, ZoomIn } from 'lucide-react'
 import { UserProfile, PostItem, getUserDisplayName, KAKAO_OPEN_CHAT_URL, getSimpleUserName } from '../../lib/mockData'
-import { getUpcomingSundays, bulletinDateToSortable, formatBulletinDisplay, todayLocalDateStr } from '../../lib/dateUtils'
-import { dbFetchLatestBulletin, dbUpsertBulletin, dbFetchPosts, dbFetchRecentPosts, dbCreatePost, dbUpdatePost, dbDeletePost } from '../../lib/db'
+import { getUpcomingSundays, bulletinDateToSortable, formatBulletinDisplay, todayLocalDateStr, todayChurchDateStr } from '../../lib/dateUtils'
+import { gratitudePhase, gratitudeDayNumber, GRATITUDE_TOTAL_DAYS, GRATITUDE_START, GRATITUDE_END, shortMonthDay } from '../../lib/gratitude'
+import { dbFetchGratitudes, dbFetchLatestBulletin, dbUpsertBulletin, dbFetchPosts, dbFetchRecentPosts, dbCreatePost, dbUpdatePost, dbDeletePost } from '../../lib/db'
 import { useCachedQuery } from '../../lib/dataCache'
 import { uploadMultipleImagesToStorage } from '../../lib/storage'
 import RecentPostsCarousel from './RecentPostsCarousel'
@@ -21,6 +22,8 @@ import Modal, { ModalBottomCloseButton } from '../ui/Modal'
 
 // 교회 안내 팝업은 누를 때만 받습니다(첫 화면을 가볍게).
 const ChurchGuideModal = dynamic(() => import('./ChurchGuideModal'))
+// 🎄 성탄 감사 트리 — 열 때만 받습니다.
+const GratitudeTree = dynamic(() => import('../gratitude/GratitudeTree'))
 
 interface HomeTabProps {
   currentUser: UserProfile
@@ -28,6 +31,10 @@ interface HomeTabProps {
   isGuest: boolean
   /** 최신 글 카드를 눌렀을 때 그 글이 있는 탭(+서브탭)으로 이동시킵니다. */
   onNavigate?: (tab: string, subTab?: string) => void
+  /** 'gratitude' 이면 감사 트리를 엽니다(알림을 눌렀을 때). */
+  openSubTab?: string
+  /** 같은 요청을 연달아 해도 다시 열리도록 하는 번호표 */
+  openToken?: number
 }
 
 /** 홈에 처음 보여 줄 공지 수 (나머지는 [전체 보기]) */
@@ -39,7 +46,7 @@ const CHURCH_INFO = {
   address: '골든펠리스 지하1층 달팽이카페(K-Mart 안쪽)',
 }
 
-export default function HomeTab({ currentUser, isGuest, onNavigate }: HomeTabProps) {
+export default function HomeTab({ currentUser, allUsers = [], isGuest, onNavigate, openSubTab = '', openToken = 0 }: HomeTabProps) {
   // 라벨을 누르면 해당 입력칸으로 가고, 화면 낭독기가 칸 이름을 읽도록 라벨과 입력칸을 이어 줍니다.
   const formId = useId()
   const [showChurchGuideModal, setShowChurchGuideModal] = useState(false)
@@ -55,6 +62,25 @@ export default function HomeTab({ currentUser, isGuest, onNavigate }: HomeTabPro
   // 최신 글 띠는 로그인한 성도에게만 보여줍니다(나눔·소식은 공동체 내부 글이라
   // 비로그인 방문자에게 노출하지 않습니다). 게스트일 때는 조회 자체를 하지 않습니다.
   const { data: recentPosts } = useCachedQuery('posts:recent', () => dbFetchRecentPosts(5), { enabled: !isGuest })
+
+  // ── 🎄 성탄 감사 트리 (src/lib/gratitude.ts) ──
+  // 승인된 성도에게만, 기간 중(+끝난 뒤 며칠) 공지사항 칸 맨 위에 카드를 띄우고, 누르면 화면 전체로 엽니다.
+  const treePhase = gratitudePhase()
+  const showTreeCard = !isGuest && (treePhase === 'open' || treePhase === 'closed')
+  const { data: gratitudes } = useCachedQuery('posts:GRATITUDE', () => dbFetchGratitudes(), { enabled: showTreeCard })
+  const treeToday = todayChurchDateStr()
+  const treeTodayCount = useMemo(
+    () => new Set((gratitudes || []).filter(g => g.churchDate === treeToday).map(g => g.authorId)).size,
+    [gratitudes, treeToday]
+  )
+  const iWroteToday = (gratitudes || []).some(g => g.churchDate === treeToday && g.authorId === currentUser.id)
+  const [showTree, setShowTree] = useState(() => showTreeCard && openSubTab === 'gratitude')
+  // 알림을 눌러 들어오면 트리를 엽니다 (다른 탭들의 openToken 처리와 같은 방식).
+  const [prevOpenToken, setPrevOpenToken] = useState(openToken)
+  if (openToken !== prevOpenToken) {
+    setPrevOpenToken(openToken)
+    if (openSubTab === 'gratitude' && showTreeCard) setShowTree(true)
+  }
 
   // 주보 상태 (imageUrls 배열 기반)
   const [bulletinOverride, setBulletinOverride] = useState<{
@@ -286,6 +312,10 @@ export default function HomeTab({ currentUser, isGuest, onNavigate }: HomeTabPro
       {/* 1초 소멸 토스트 */}
       <Toast message={toastMsg} />
 
+      {showTree && (
+        <GratitudeTree currentUser={currentUser} allUsers={allUsers} onClose={() => setShowTree(false)} />
+      )}
+
       {/* ─── 1. 교회소개 / 환영 섹션 ─── */}
       <section className="rounded-2xl overflow-hidden shadow-sm border border-brand-100 bg-white">
         {isGuest ? (
@@ -389,7 +419,7 @@ export default function HomeTab({ currentUser, isGuest, onNavigate }: HomeTabPro
           그래서 일반 성도에게는 섹션을 통째로 숨깁니다. 관리자에게는 "+ 공지 작성"
           버튼이 필요하므로 비어 있어도 계속 보여 줍니다.
           (아직 불러오는 중일 때도 숨겨 둡니다. 빈 카드가 떴다가 사라지면 깜빡여 보입니다.) */}
-      {(notices.length > 0 || currentUser.role === 'ADMIN') && (
+      {(notices.length > 0 || currentUser.role === 'ADMIN' || showTreeCard) && (
       <section className="bg-white rounded-2xl p-5 border border-gray-100 shadow-2xs space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -407,6 +437,33 @@ export default function HomeTab({ currentUser, isGuest, onNavigate }: HomeTabPro
             걸리면 페이지 대신 공지 칸만 움직였고, 두 번째 공지는 반쯤 잘려 보였습니다.
             → 최근 3개만 보여 주고, 나머지는 [전체 보기]로 펼칩니다(페이지 스크롤 하나로 통일). */}
         <div className="space-y-2">
+          {showTreeCard && (
+            <button
+              type="button"
+              onClick={() => setShowTree(true)}
+              className="relative w-full overflow-hidden text-left p-4 rounded-xl text-white shadow-md active:scale-[0.99] transition-transform"
+              style={{ background: 'linear-gradient(135deg, #14532d 0%, #0d3b24 55%, #7f1d1d 130%)' }}
+            >
+              <span className="absolute -right-2 -bottom-3 text-6xl opacity-90 select-none" aria-hidden>🎄</span>
+              <span className="absolute right-16 top-2 text-xs opacity-70 select-none" aria-hidden>✨</span>
+              <div className="relative pr-16 space-y-1">
+                <span className="inline-block text-3xs font-bold bg-amber-300 text-red-950 px-2 py-0.5 rounded-md">
+                  {treePhase === 'open' ? `성탄 감사 트리 · ${gratitudeDayNumber()} / ${GRATITUDE_TOTAL_DAYS}일째` : '성탄 감사 트리 · 완성'}
+                </span>
+                <h3 className="font-black text-sm leading-snug">
+                  {treePhase === 'open' ? '하루 한 가지 감사를 트리에 걸어요' : '우리 교회 감사 트리가 완성되었어요'}
+                </h3>
+                <p className="text-2xs text-white/80">
+                  {treePhase === 'open'
+                    ? (treeTodayCount > 0 ? `오늘 ${treeTodayCount}명이 감사를 걸었어요` : `${shortMonthDay(GRATITUDE_START)} ~ ${shortMonthDay(GRATITUDE_END)} · 첫 감사를 걸어 주세요`)
+                    : '함께 걸었던 감사를 다시 볼 수 있어요'}
+                </p>
+                <p className="text-2xs font-bold text-amber-200 flex items-center gap-0.5 pt-0.5">
+                  {treePhase === 'open' && !iWroteToday ? '✍️ 오늘의 감사 걸기' : '트리 보러 가기'} <ChevronRight size={14} />
+                </p>
+              </div>
+            </button>
+          )}
           {(showAllNotices ? notices : notices.slice(0, NOTICE_PREVIEW_COUNT)).map((notice) => (
             <div key={notice.id} onClick={() => setSelectedNoticeModal(notice)}
               className="bg-gradient-to-br from-brand-50 to-white p-3.5 rounded-xl border border-brand-100 cursor-pointer hover:border-brand-200 transition-all space-y-0.5">
@@ -428,7 +485,7 @@ export default function HomeTab({ currentUser, isGuest, onNavigate }: HomeTabPro
               <ChevronRight size={14} className={`transition-transform ${showAllNotices ? '-rotate-90' : 'rotate-90'}`} />
             </button>
           )}
-          {notices.length === 0 && (
+          {notices.length === 0 && currentUser.role === 'ADMIN' && (
             <p className="py-6 text-center text-xs text-gray-500">
               등록된 공지사항이 없습니다.<br />
               <span className="text-2xs">공지가 없는 동안에는 성도님 화면에 이 칸이 보이지 않습니다.</span>
