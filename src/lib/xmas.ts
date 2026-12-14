@@ -260,6 +260,8 @@ export interface AdminParticipant extends RankRow {
 export interface AdminSettings {
   phase: XmasPhase
   endsAt: string | null
+  /** 배너 공개 시각 (준비 중이어도 이때부터 모두에게 배너가 보임) */
+  bannerFrom: string | null
   appCode: string
   cupCode: string
   fencingCode: string
@@ -277,7 +279,18 @@ async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
 
 const tokenArg = () => ({ p_guest_token: getGuestToken() })
 
-export async function xmasBanner(): Promise<{ phase: XmasPhase; endsAt: string | null; isAdmin: boolean; testMode?: boolean } | null> {
+export interface XmasBannerInfo {
+  phase: XmasPhase
+  endsAt: string | null
+  isAdmin: boolean
+  testMode?: boolean
+  /** '준비 중'이어도 이 시각부터 배너가 모두에게 보임 */
+  bannerFrom?: string | null
+  /** 서버가 판단한 배너 표시 여부 */
+  visible?: boolean
+}
+
+export async function xmasBanner(): Promise<XmasBannerInfo | null> {
   try { return await rpc('xmas_banner') } catch { return null }
 }
 
@@ -318,14 +331,14 @@ export function xmasRanking() {
   return rpc<RankRow[]>('xmas_ranking', tokenArg())
 }
 
-export async function xmasAdminGet(): Promise<{ settings: AdminSettings; participants: AdminParticipant[] }> {
-  const raw = await rpc<{ settings: AdminSettings; participants: AdminParticipant[] }>('xmas_admin_get')
-  return { ...raw, settings: { ...raw.settings, config: normalizeConfig(raw.settings.config) } }
+export async function xmasAdminGet(): Promise<{ settings: AdminSettings; participants: AdminParticipant[]; adminNames: string[] }> {
+  const raw = await rpc<{ settings: AdminSettings; participants: AdminParticipant[]; adminNames?: string[] }>('xmas_admin_get')
+  return { ...raw, adminNames: raw.adminNames ?? [], settings: { ...raw.settings, config: normalizeConfig(raw.settings.config) } }
 }
 
 export function xmasAdminSaveSettings(s: AdminSettings) {
   return rpc<void>('xmas_admin_save_settings', {
-    p_phase: s.phase, p_ends_at: s.endsAt, p_app_code: s.appCode, p_cup_code: s.cupCode, p_fencing_code: s.fencingCode,
+    p_phase: s.phase, p_ends_at: s.endsAt, p_banner_from: s.bannerFrom ?? null, p_app_code: s.appCode, p_cup_code: s.cupCode, p_fencing_code: s.fencingCode,
     p_angel_words: s.angelWords, p_config: s.config, p_test_mode: !!s.testMode,
   })
 }

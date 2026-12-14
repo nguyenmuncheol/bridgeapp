@@ -98,10 +98,12 @@ export default function XmasApp() {
 
   // 스테이지 목록에 있을 때는 가끔 새로고침 (도우미가 관리자 화면에서 처리한 결과 반영)
   useEffect(() => {
-    if (view.kind !== 'home' || !state?.me) return
-    const id = setInterval(reload, 20000)
+    // 준비 중 화면에서도 새로고침해서, 진행자가 [진행 중]을 누르면 바로 입장 화면으로 넘어갑니다.
+    const waiting = state?.phase === 'ready' && !state.isAdmin
+    if (!waiting && (view.kind !== 'home' || !state?.me)) return
+    const id = setInterval(reload, waiting ? 10000 : 20000)
     return () => clearInterval(id)
-  }, [view.kind, state?.me, reload])
+  }, [view.kind, state?.me, state?.phase, state?.isAdmin, reload])
 
   // 휴대폰 뒤로가기로 스테이지 → 목록 돌아가기
   const go = (v: View) => {
@@ -187,8 +189,9 @@ export default function XmasApp() {
         {homeLink}
         <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-center">
           <p className="text-6xl" aria-hidden>🎁</p>
-          <h1 className="text-xl font-black">성탄 레크레이션 준비 중</h1>
-          <p className="text-sm text-white/75 leading-relaxed">행사 당일에 열립니다. 조금만 기다려 주세요!</p>
+          <h1 className="text-xl font-black">성탄 레크레이션 곧 시작!</h1>
+          <p className="text-sm text-white/75 leading-relaxed">진행자가 시작하면 이 화면에서 바로 입장할 수 있어요.<br />조금만 기다려 주세요!</p>
+          <p className="text-2xs text-white/55">스테이지 {STAGE_COUNT}개를 통과하고 선물 고르기 우선권을 받으세요 🎁</p>
         </div>
       </Shell>
     )

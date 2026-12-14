@@ -22,6 +22,8 @@ export default function XmasAdmin({ onChanged }: { onChanged: () => void }) {
   const formId = useId()
   const [settings, setSettings] = useState<AdminSettings | null>(null)
   const [endsLocal, setEndsLocal] = useState('')
+  const [bannerLocal, setBannerLocal] = useState('')
+  const [adminNames, setAdminNames] = useState<string[]>([])
   const [wordsText, setWordsText] = useState('')
   const [people, setPeople] = useState<AdminParticipant[]>([])
   const [saving, setSaving] = useState(false)
@@ -34,9 +36,11 @@ export default function XmasAdmin({ onChanged }: { onChanged: () => void }) {
       if (withSettings) {
         setSettings(r.settings)
         setEndsLocal(isoToChurchLocalInput(r.settings.endsAt))
+        setBannerLocal(isoToChurchLocalInput(r.settings.bannerFrom))
         setWordsText(r.settings.angelWords.join(', '))
       }
       setPeople(r.participants)
+      setAdminNames(r.adminNames)
       setErr('')
     } catch (e) {
       setErr(friendlyError(e))
@@ -62,7 +66,7 @@ export default function XmasAdmin({ onChanged }: { onChanged: () => void }) {
     if (saving) return
     setSaving(true)
     try {
-      await xmasAdminSaveSettings({ ...settings, endsAt: churchLocalInputToIso(endsLocal), angelWords: words })
+      await xmasAdminSaveSettings({ ...settings, endsAt: churchLocalInputToIso(endsLocal), bannerFrom: churchLocalInputToIso(bannerLocal), angelWords: words })
       await load(true)
       onChanged()
       await showAlert('저장했습니다.')
@@ -140,6 +144,10 @@ export default function XmasAdmin({ onChanged }: { onChanged: () => void }) {
       {/* 행사 설정 */}
       <section className="rounded-2xl bg-white p-4 space-y-4 text-gray-800">
         <h3 className="text-sm font-black text-red-800">⚙️ 행사 설정</h3>
+        <p className="text-2xs text-gray-500">
+          성탄 관리자: <b className="text-gray-700">{adminNames.length ? adminNames.join(', ') : '교회 앱 관리자 모두'}</b>
+          {settings.testMode && <span className="text-rose-600"> (시험 모드라 지금은 누구나)</span>}
+        </p>
 
         <div className={`rounded-xl border p-3 space-y-1.5 ${settings.testMode ? 'border-rose-300 bg-rose-50' : 'border-gray-200 bg-gray-50'}`}>
           <label className="flex items-center justify-between gap-3">
@@ -165,6 +173,14 @@ export default function XmasAdmin({ onChanged }: { onChanged: () => void }) {
             ))}
           </div>
           <p className="text-2xs text-gray-500">{PHASES.find(p => p.key === settings.phase)?.desc}</p>
+        </div>
+
+        <div className="space-y-1">
+          <label htmlFor={`${formId}-banner`} className="text-2xs font-bold text-gray-500">배너 공개 시각 (하노이 시간 · [준비 중]이어도 이때부터 모두에게 배너가 보여요)</label>
+          <div className="flex gap-2">
+            <input id={`${formId}-banner`} type="datetime-local" value={bannerLocal} onChange={e => setBannerLocal(e.target.value)} className={inputCls} />
+            {bannerLocal && <button type="button" onClick={() => setBannerLocal('')} className="shrink-0 px-3 rounded-xl bg-gray-100 text-2xs font-bold text-gray-600">지우기</button>}
+          </div>
         </div>
 
         <div className="space-y-1">
