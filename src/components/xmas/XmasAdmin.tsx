@@ -141,6 +141,17 @@ export default function XmasAdmin({ onChanged }: { onChanged: () => void }) {
       <section className="rounded-2xl bg-white p-4 space-y-4 text-gray-800">
         <h3 className="text-sm font-black text-red-800">⚙️ 행사 설정</h3>
 
+        <div className={`rounded-xl border p-3 space-y-1.5 ${settings.testMode ? 'border-rose-300 bg-rose-50' : 'border-gray-200 bg-gray-50'}`}>
+          <label className="flex items-center justify-between gap-3">
+            <span className="text-xs font-black text-gray-800">🧪 시험 모드</span>
+            <input type="checkbox" checked={!!settings.testMode} onChange={e => set({ testMode: e.target.checked })} className="h-5 w-5 accent-red-700" />
+          </label>
+          <p className="text-2xs text-gray-600 leading-relaxed">
+            켜면 로그인하지 않은 손님도 이 관리자 화면을 쓸 수 있고, 손님도 1번(앱 설치 & 알림)이 자동 통과되지 않아 내용을 직접 확인할 수 있어요.
+          </p>
+          {settings.testMode && <p className="text-2xs font-bold text-rose-700">⚠️ 행사 시작 전에 반드시 끄고 [저장]하세요. 켜져 있으면 누구나 기록을 바꿀 수 있어요.</p>}
+        </div>
+
         <div className="space-y-1.5">
           <p className="text-2xs font-bold text-gray-500">행사 상태</p>
           <div className="grid grid-cols-3 gap-1.5">
@@ -189,7 +200,7 @@ export default function XmasAdmin({ onChanged }: { onChanged: () => void }) {
               ['cardSeconds', '🃏 카드 제한시간(초)'],
               ['crossSeconds', '십자가 제한시간(초)'],
               ['crossTarget', '십자가 목표 개수'],
-              ['starZonePct', '⭐ 별 성공칸 너비(%)'],
+              ['starZonePct', '⭐ 별 성공칸 너비(%) · 작을수록 어려움'],
               ['starSpeed', '⭐ 별 속도(1=보통)'],
             ] as const).map(([k, label]) => (
               <div key={k} className="space-y-0.5">

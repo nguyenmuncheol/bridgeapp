@@ -12,7 +12,13 @@ const TRAPS: { kind: Kind; emoji: string; name: string }[] = [
   { kind: 'storm', emoji: '⛈️', name: '먹구름' },
 ]
 
-interface Item { id: number; kind: Kind; x: number; y: number; speed: number; wobble: number }
+interface Item {
+  id: number; kind: Kind; x: number; y: number; speed: number
+  /** 좌우로 미끄러지는 속도(%/초, 벽에 닿으면 튕김) */
+  vx: number
+  /** 흔들림 위상·폭(px)·빠르기 */
+  wobble: number; swayAmp: number; swayFreq: number
+}
 
 /** 한 그림의 크기(px). 손가락으로 누르기 쉽게 넉넉히 잡습니다. */
 const SIZE = 56
@@ -57,10 +63,10 @@ export default function CrossCatch({ seconds, target, onEnd }: {
 
       // 점점 빨라지고 자주 떨어집니다.
       spawnAcc += dt
-      const spawnEvery = 0.62 - progress * 0.22
+      const spawnEvery = 0.5 - progress * 0.2
       if (spawnAcc >= spawnEvery && !ended.current) {
         spawnAcc = 0
-        const isTrap = Math.random() < 0.38 + progress * 0.12
+        const isTrap = Math.random() < 0.4 + progress * 0.12
         const trap = TRAPS[Math.floor(Math.random() * TRAPS.length)]
         // 바로 앞 그림과 너무 붙지 않게 가로 위치를 고릅니다.
         let x = 0
@@ -74,13 +80,24 @@ export default function CrossCatch({ seconds, target, onEnd }: {
           kind: isTrap ? trap.kind : 'cross',
           x,
           y: -SIZE,
-          speed: (h / 3.2) * (1 + progress * 0.9) * (0.85 + Math.random() * 0.3),
+          speed: (h / 2.1) * (1 + progress * 1.1) * (0.85 + Math.random() * 0.35),
+          vx: (Math.random() < 0.5 ? -1 : 1) * (25 + Math.random() * 35) * (1 + progress * 0.8),
           wobble: Math.random() * Math.PI * 2,
+          swayAmp: 14 + Math.random() * 18,
+          swayFreq: 5 + Math.random() * 5,
         })
       }
 
       itemsRef.current = itemsRef.current
-        .map(it => ({ ...it, y: it.y + it.speed * dt }))
+        .map(it => {
+          let x = it.x + it.vx * dt
+          let vx = it.vx
+          // 벽에 닿으면 튕기고, 가끔 갑자기 방향을 바꿉니다.
+          if (x < 6) { x = 6; vx = Math.abs(vx) }
+          else if (x > 94) { x = 94; vx = -Math.abs(vx) }
+          else if (Math.random() < dt * 0.9) vx = -vx
+          return { ...it, x, vx, y: it.y + it.speed * dt, wobble: it.wobble + it.swayFreq * dt }
+        })
         .filter(it => it.y < h + SIZE)
       setItems([...itemsRef.current])
       raf = requestAnimationFrame(loop)
@@ -132,7 +149,7 @@ export default function CrossCatch({ seconds, target, onEnd }: {
             style={{
               width: SIZE, height: SIZE,
               left: `calc(${it.x}% - ${SIZE / 2}px)`,
-              transform: `translate3d(${Math.sin(it.y / 40 + it.wobble) * 6}px, ${it.y}px, 0)`,
+              transform: `translate3d(${Math.sin(it.wobble) * it.swayAmp}px, ${it.y}px, 0)`,
               top: 0,
             }}
           >

@@ -61,13 +61,12 @@ export const STAGES: StageDef[] = [
     rule: () => '4명 중 2명 통과 → 도우미 확인',
   },
   {
-    no: 4, emoji: '👼', title: '아기천사 비밀번호', kind: 'angel',
+    no: 4, emoji: '👼', title: '아기천사의 대답', kind: 'angel',
     short: '아기천사 3명의 카드 단어 모으기',
     guide: [
-      '행사장 곳곳에 아기천사들이 비밀 카드를 들고 있어요.',
-      '아기천사 3명을 찾아가 카드에 적힌 단어를 확인하세요.',
-      '서로 다른 카드 3장의 단어를 아래 세 칸에 채우면 통과! (순서는 상관없어요)',
-      '아기천사에게 다정하게 인사해 주세요 😊',
+      '교회 곳곳에 아기천사들이 숨어서 비밀 카드를 들고 있어요.',
+      '아기천사는 카드를 쉽게 보여 주지 않아요. 아기천사가 원하는 걸 해내야 대답을 들을 수 있어요!',
+      '서로 다른 아기천사 3명의 카드 단어를 아래 세 칸에 채우면 통과! (순서는 상관없어요)',
     ],
     rule: () => '서로 다른 카드 단어 3개 입력',
   },
@@ -76,7 +75,7 @@ export const STAGES: StageDef[] = [
     short: '같은 그림 카드 8쌍 찾기',
     guide: [
       '카드 16장이 뒤집혀 있어요. 두 장씩 뒤집어 같은 그림을 찾으세요.',
-      '그림: 별, 아기천사, 양, 선물, 촛불, 십자가, 예수님, 기도손',
+      '그림: 별, 아기천사, 양, 선물, 촛불, 십자가, 종, 기도손',
     ],
     rule: c => `${c.cardSeconds}초 안에 8쌍 모두 맞추기`,
   },
@@ -86,18 +85,18 @@ export const STAGES: StageDef[] = [
     guide: [
       '하늘에서 십자가와 함정이 떨어집니다. 십자가만 눌러서 모으세요.',
       '💣 폭탄 · 🐍 뱀 · 🌵 가시 · ⛈️ 먹구름은 함정! 한 번이라도 누르면 바로 실패예요.',
-      '처음엔 천천히 떨어지다가 점점 빨라져요.',
+      '십자가가 좌우로 마구 흔들리며 떨어지고, 갈수록 더 빨라져요!',
     ],
     rule: c => `${c.crossSeconds}초 안에 십자가 ${c.crossTarget}개 (함정 누르면 실패)`,
   },
   {
-    no: 7, emoji: '⭐', title: '별 멈추기', kind: 'game',
-    short: '움직이는 별을 마구간 위에 딱!',
+    no: 7, emoji: '⭐', title: '마굿간 위의 별', kind: 'game',
+    short: '움직이는 별을 마굿간 위에 딱!',
     guide: [
-      '별이 좌우로 움직여요. [멈추기]를 눌러 별을 마구간 지붕 위 빛나는 칸에 세우세요.',
+      '별이 좌우로 움직여요. [멈추기]를 눌러 별을 마굿간 지붕 위 빛나는 칸에 세우세요.',
       '칸 안에 멈추면 통과, 벗어나면 다시 도전!',
     ],
-    rule: () => '별을 마구간 위 빛나는 칸에 멈추기',
+    rule: () => '별을 마굿간 위 빛나는 칸에 멈추기',
   },
   {
     no: 8, emoji: '📖', title: '성경구절 빈칸 채우기', kind: 'game',
@@ -118,14 +117,14 @@ export interface XmasGameConfig {
   cardSeconds: number
   crossSeconds: number
   crossTarget: number
-  /** 별 멈추기 성공 칸의 너비 (트랙 전체의 %) */
+  /** 마굿간 위의 별 성공 칸의 너비 (트랙 전체의 %) */
   starZonePct: number
   /** 별 속도 배수 (1 = 한 번 왕복에 약 2초) */
   starSpeed: number
 }
 
 export const DEFAULT_GAME_CONFIG: XmasGameConfig = {
-  cardSeconds: 60, crossSeconds: 30, crossTarget: 15, starZonePct: 14, starSpeed: 1,
+  cardSeconds: 25, crossSeconds: 30, crossTarget: 15, starZonePct: 8, starSpeed: 1.3,
 }
 
 export function normalizeConfig(raw: unknown): XmasGameConfig {
@@ -228,6 +227,8 @@ export interface XmasState {
   now: string
   canRecord: boolean
   isAdmin: boolean
+  /** 시험 모드: 누구나 관리자 화면을 쓸 수 있고, 손님도 1번을 직접 확인합니다 */
+  testMode: boolean
   isMember: boolean
   isLoggedIn: boolean
   config: XmasGameConfig
@@ -255,6 +256,7 @@ export interface AdminSettings {
   fencingCode: string
   angelWords: string[]
   config: XmasGameConfig
+  testMode: boolean
 }
 
 // ── 서버 함수 호출 ───────────────────────────────────────────────────────
@@ -266,7 +268,7 @@ async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
 
 const tokenArg = () => ({ p_guest_token: getGuestToken() })
 
-export async function xmasBanner(): Promise<{ phase: XmasPhase; endsAt: string | null; isAdmin: boolean } | null> {
+export async function xmasBanner(): Promise<{ phase: XmasPhase; endsAt: string | null; isAdmin: boolean; testMode?: boolean } | null> {
   try { return await rpc('xmas_banner') } catch { return null }
 }
 
@@ -280,8 +282,10 @@ export async function xmasJoinGuest(name: string): Promise<void> {
   setGuestToken(token)
 }
 
-export function xmasCheckApp(standalone: boolean) {
-  return rpc<{ passed: boolean; app: boolean; push: boolean }>('xmas_check_app', { p_standalone: standalone, ...tokenArg() })
+export function xmasCheckApp(standalone: boolean, push?: boolean) {
+  return rpc<{ passed: boolean; app: boolean; push: boolean }>('xmas_check_app', {
+    p_standalone: standalone, p_push: push ?? null, ...tokenArg(),
+  })
 }
 
 export function xmasSubmitCode(stage: 2 | 3, code: string) {
@@ -312,7 +316,7 @@ export async function xmasAdminGet(): Promise<{ settings: AdminSettings; partici
 export function xmasAdminSaveSettings(s: AdminSettings) {
   return rpc<void>('xmas_admin_save_settings', {
     p_phase: s.phase, p_ends_at: s.endsAt, p_cup_code: s.cupCode, p_fencing_code: s.fencingCode,
-    p_angel_words: s.angelWords, p_config: s.config,
+    p_angel_words: s.angelWords, p_config: s.config, p_test_mode: !!s.testMode,
   })
 }
 

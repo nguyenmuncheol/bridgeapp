@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 /**
- * 7. 별 멈추기 — 좌우로 움직이는 별을 [멈추기]로 세워, 마구간 지붕 위 빛나는 칸 안에 들면 통과.
+ * 7. 마굿간 위의 별 — 좌우로 움직이는 별을 [멈추기]로 세워, 마굿간 지붕 위 빛나는 칸 안에 들면 통과.
  * zonePct: 성공 칸 너비(트랙의 %) · speed: 1 이면 한 번 왕복에 약 2초
  */
 export default function StarStop({ zonePct, speed, onEnd }: {
@@ -30,7 +30,8 @@ export default function StarStop({ zonePct, speed, onEnd }: {
       const t = (((now - t0) / period) + phaseRef.current) % 1
       const tri = t < 0.5 ? t * 2 : 2 - t * 2
       const eased = 0.5 - Math.cos(tri * Math.PI) / 2
-      const p = 4 + (tri * 0.75 + eased * 0.25) * 92
+      // 가운데(성공 칸)에서 가장 빠르게 지나가도록 곡선을 섞습니다.
+      const p = 4 + (tri * 0.5 + eased * 0.5) * 92
       posRef.current = p
       setPos(p)
       raf = requestAnimationFrame(loop)
@@ -43,7 +44,9 @@ export default function StarStop({ zonePct, speed, onEnd }: {
     if (stoppedRef.current) return
     stoppedRef.current = true
     const p = posRef.current
-    const ok = p >= zoneLeft && p <= zoneRight
+    // 엄격 판정: 별 가운데가 칸 안쪽(가장자리 10% 제외)에 있어야 통과
+    const margin = zonePct * 0.1
+    const ok = p >= zoneLeft + margin && p <= zoneRight - margin
     setStopped(ok)
     setTimeout(() => onEnd(ok, ok ? undefined : '별이 빛나는 칸을 벗어났어요'), 900)
   }
@@ -71,7 +74,7 @@ export default function StarStop({ zonePct, speed, onEnd }: {
           >⭐</span>
         </div>
 
-        {/* 빛줄기 + 마구간 */}
+        {/* 빛줄기 + 마굿간 */}
         <div
           className="absolute top-28 h-24 bg-gradient-to-b from-amber-200/30 to-transparent"
           style={{ left: `${zoneLeft}%`, width: `${zonePct}%` }}

@@ -69,6 +69,9 @@ function CheckRow({ ok, label, sub }: { ok: boolean | undefined; label: string; 
 }
 
 // ── 1. 앱 설치 & 알림 ──────────────────────────────────────────────────────
+/** 이 휴대폰에서 알림을 허용했는지 (시험 모드 손님용) */
+const guestPush = () => typeof Notification !== 'undefined' && Notification.permission === 'granted'
+
 export function AppStagePanel({ status, state, onChanged }: PanelProps) {
   const [standalone] = useState(() => isRunningStandalone())
   const [check, setCheck] = useState<{ app: boolean; push: boolean } | null>(null)
@@ -76,30 +79,41 @@ export function AppStagePanel({ status, state, onChanged }: PanelProps) {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
 
+  // 시험 모드의 손님: 로그인이 없으니 이 휴대폰의 알림 허용 여부로 확인합니다.
+  const guestTest = !!state.me?.isGuest && state.testMode
+
   const runCheck = useCallback(async () => {
     setMsg('')
     try {
-      const r = await xmasCheckApp(standalone)
+      const r = await xmasCheckApp(standalone, guestTest ? guestPush() : undefined)
       setCheck({ app: r.app, push: r.push })
       if (r.passed) await onChanged()
       else if (r.app && r.push && !state.canRecord) setMsg('지금은 기록할 수 없는 시간입니다.')
     } catch (err) {
       setMsg(friendlyError(err))
     }
-  }, [standalone, onChanged, state.canRecord])
+  }, [standalone, onChanged, state.canRecord, guestTest])
 
   useEffect(() => {
-    if (status === 'pass' || state.me?.isGuest) return
+    if (status === 'pass' || (state.me?.isGuest && !guestTest)) return
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 서버 확인 결과를 받은 뒤에만 상태를 바꿉니다
     runCheck()
     getPushUiState().then(setPushState).catch(() => setPushState('unsupported'))
-  }, [status, state.me?.isGuest, runCheck])
+  }, [status, state.me?.isGuest, guestTest, runCheck])
 
   const turnOnPush = async () => {
     if (busy) return
     setBusy(true)
     setMsg('')
     try {
+      if (guestTest) {
+        if (typeof Notification === 'undefined') throw new Error('이 브라우저는 알림을 지원하지 않아요.')
+        const perm = await Notification.requestPermission()
+        if (perm !== 'granted') throw new Error('알림이 허용되지 않았어요.')
+        setPushState('on')
+        await runCheck()
+        return
+      }
       const { data } = await supabase.auth.getUser()
       if (!data.user) throw new Error('로그인이 필요합니다.')
       const sub = await subscribeToPush()
@@ -122,7 +136,7 @@ export function AppStagePanel({ status, state, onChanged }: PanelProps) {
     }
   }
 
-  if (state.me?.isGuest) {
+  if (state.me?.isGuest && !guestTest) {
     return (
       <div className="space-y-3">
         <PassBanner />
@@ -227,7 +241,7 @@ export function CodeStagePanel({ stage, status, state, onChanged }: PanelProps) 
   )
 }
 
-// ── 4. 아기천사 비밀번호 ─────────────────────────────────────────────────
+// ── 4. 아기천사의 대답 ─────────────────────────────────────────────────
 export function AngelStagePanel({ status, state, onChanged }: PanelProps) {
   const formId = useId()
   const [words, setWords] = useState(['', '', ''])

@@ -23,7 +23,7 @@ export const CARD_FACES: { id: string; label: string; emoji?: string }[] = [
   { id: 'gift', label: '선물', emoji: '🎁' },
   { id: 'candle', label: '촛불', emoji: '🕯️' },
   { id: 'cross', label: '십자가' },
-  { id: 'jesus', label: '예수님', emoji: '👶' },
+  { id: 'bell', label: '종', emoji: '🔔' },
   { id: 'pray', label: '기도손', emoji: '🙏' },
 ]
 
@@ -34,9 +34,7 @@ export function CardFace({ id }: { id: string }) {
     <span className="flex flex-col items-center justify-center gap-0.5 leading-none">
       {face.id === 'cross'
         ? <CrossIcon className="h-8 w-6" />
-        : face.id === 'jesus'
-          ? <span className="relative text-3xl"><span aria-hidden>{face.emoji}</span><span className="absolute -top-2 left-1/2 -translate-x-1/2 text-xs" aria-hidden>✨</span></span>
-          : <span className="text-3xl" aria-hidden>{face.emoji}</span>}
+        : <span className="text-3xl" aria-hidden>{face.emoji}</span>}
       <span className="text-3xs font-bold text-gray-600">{face.label}</span>
     </span>
   )

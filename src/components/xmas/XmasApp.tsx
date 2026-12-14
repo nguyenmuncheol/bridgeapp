@@ -414,6 +414,11 @@ export default function XmasApp() {
           <button type="button" onClick={() => go({ kind: 'admin' })} className="py-3.5 rounded-2xl bg-white/15 text-white text-sm font-bold">🛠 관리자</button>
         )}
       </div>
+      {state.testMode && (
+        <p className="mt-3 rounded-xl bg-rose-500/25 border border-rose-300/50 px-3 py-2 text-center text-2xs font-bold text-rose-100">
+          🧪 시험 모드 중 — 누구나 관리자 화면을 쓸 수 있어요. 행사 전에 꼭 꺼 주세요.
+        </p>
+      )}
       <p className="text-center text-3xs text-white/50 mt-4 leading-relaxed">
         선물 고르기 순서 = 통과한 스테이지 수가 많은 순서 → 같으면 마지막 스테이지를 더 빨리 통과한 순서
       </p>
