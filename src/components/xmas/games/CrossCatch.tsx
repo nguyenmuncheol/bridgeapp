@@ -24,7 +24,7 @@ interface Item {
 const SIZE = 56
 
 /**
- * 6. 십자가 모으기 — 떨어지는 십자가만 눌러 목표 개수를 모으면 통과.
+ * 6. 십자가를 잡아라 — 떨어지는 십자가만 눌러 목표 개수를 모으면 통과.
  * 함정을 한 번이라도 누르면 바로 실패입니다.
  */
 export default function CrossCatch({ seconds, target, onEnd }: {
@@ -133,7 +133,7 @@ export default function CrossCatch({ seconds, target, onEnd }: {
       </div>
       <div
         ref={areaRef}
-        className="relative h-[58vh] min-h-80 rounded-2xl overflow-hidden border border-white/20 touch-none select-none"
+        className="relative h-[calc(100dvh-8rem)] min-h-80 rounded-2xl overflow-hidden border border-white/20 touch-none select-none"
         style={{ background: 'linear-gradient(180deg, #0b1d3a 0%, #13325e 60%, #1e3a5f 100%)' }}
       >
         <span className="absolute left-3 top-3 text-xs text-white/40" aria-hidden>✦</span>

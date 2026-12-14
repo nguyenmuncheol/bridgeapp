@@ -24,6 +24,8 @@ interface PanelProps {
   /** 기록이 바뀌었을 때 내 화면 다시 불러오기 */
   onChanged: () => Promise<void> | void
   onBack: () => void
+  /** 휴대폰 게임이 진행 중인지 알려 줌 (진행 중에는 위쪽 안내를 숨겨 화면을 넓게 씁니다) */
+  onPlayingChange?: (playing: boolean) => void
 }
 
 /** 잠금 남은 초 */
@@ -344,8 +346,14 @@ export function AngelStagePanel({ status, state, onChanged }: PanelProps) {
 // ── 5~8. 휴대폰 게임 ─────────────────────────────────────────────────────
 type GamePhase = 'intro' | 'starting' | 'playing' | 'saving' | 'result'
 
-export function GameStagePanel({ stage, status, state, onChanged, onBack }: PanelProps) {
+export function GameStagePanel({ stage, status, state, onChanged, onBack, onPlayingChange }: PanelProps) {
   const [phase, setPhase] = useState<GamePhase>('intro')
+  const playing = phase === 'playing' || phase === 'saving'
+  useEffect(() => {
+    onPlayingChange?.(playing)
+    if (playing) window.scrollTo({ top: 0 })
+  }, [playing, onPlayingChange])
+  useEffect(() => () => onPlayingChange?.(false), [onPlayingChange])
   const [result, setResult] = useState<{ passed: boolean; note?: string } | null>(null)
   const [msg, setMsg] = useState('')
   const [round, setRound] = useState(0)

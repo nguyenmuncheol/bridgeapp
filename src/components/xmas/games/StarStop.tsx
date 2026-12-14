@@ -71,7 +71,7 @@ export default function StarStop({ zonePct, speed, rounds, onEnd }: {
         <span className="ml-1 text-sm font-black text-amber-200">{Math.min(turn + 1, total)} / {total}번째</span>
       </div>
       <div
-        className="relative h-72 rounded-2xl overflow-hidden border border-white/20 select-none"
+        className="relative h-[60dvh] min-h-72 rounded-2xl overflow-hidden border border-white/20 select-none"
         style={{ background: 'linear-gradient(180deg, #0b1d3a 0%, #1b2f55 70%, #3b2a1a 100%)' }}
       >
         <span className="absolute left-4 top-5 text-2xs text-white/40" aria-hidden>✦</span>

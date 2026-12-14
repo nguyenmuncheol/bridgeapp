@@ -54,6 +54,7 @@ export default function XmasApp() {
   const [loadErr, setLoadErr] = useState('')
   const [view, setView] = useState<View>({ kind: 'home' })
   const [board, setBoard] = useState(false)
+  const [gamePlaying, setGamePlaying] = useState(false)
   const [standalone, setStandalone] = useState(false)
   const [browserOk, setBrowserOk] = useState(false)
   const [guestName, setGuestName] = useState('')
@@ -286,9 +287,17 @@ export default function XmasApp() {
   if (view.kind === 'stage') {
     const stage = STAGES[view.no - 1]
     const status = stageStatus(me.results, stage.no)
-    const panelProps = { stage, status, state, onChanged: reload, onBack: back }
+    const panelProps = { stage, status, state, onChanged: reload, onBack: back, onPlayingChange: setGamePlaying }
+    // 휴대폰 게임 진행 중에는 안내를 숨기고 게임 화면만 크게 보여 줍니다.
+    const hideInfo = stage.kind === 'game' && gamePlaying
     return (
       <Shell>
+        {hideInfo && (
+          <p className="flex items-center gap-2 pb-2 text-xs font-black text-amber-200">
+            <StageIcon no={stage.no} emoji={stage.emoji} /> {stage.title}
+          </p>
+        )}
+        <div className={hideInfo ? 'hidden' : undefined}>
         <button type="button" onClick={back} className="inline-flex items-center gap-1 text-2xs font-bold text-white/70 py-2">
           <ArrowLeft size={14} /> 스테이지 목록
         </button>
@@ -310,6 +319,7 @@ export default function XmasApp() {
           </ul>
           <p className="text-2xs font-bold text-emerald-200 pt-1">✅ 통과 조건: {stage.rule(state.config)}</p>
         </section>
+        </div>
 
         {stage.kind === 'app' && <AppStagePanel {...panelProps} />}
         {stage.kind === 'code' && <CodeStagePanel {...panelProps} />}

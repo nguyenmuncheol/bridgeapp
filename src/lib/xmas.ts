@@ -82,7 +82,7 @@ export const STAGES: StageDef[] = [
     rule: c => `${c.cardSeconds}초 안에 8쌍 모두 맞추기`,
   },
   {
-    no: 6, emoji: '✝️', title: '십자가 모으기', kind: 'game',
+    no: 6, emoji: '✝️', title: '십자가를 잡아라', kind: 'game',
     short: '떨어지는 십자가만 쏙쏙! 함정은 조심',
     guide: [
       '하늘에서 십자가와 함정이 떨어집니다. 십자가만 눌러서 모으세요.',
