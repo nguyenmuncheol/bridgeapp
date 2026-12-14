@@ -590,6 +590,27 @@ export default function Home() {
     }
   }, [isGuest, isLoading])
 
+  // ── 다른 화면에서 "로그인하러 가기"로 왔을 때 (/?login=1, 예: 성탄 레크레이션 입장 화면) ──
+  // 로그인 안 한 분이면 소개 화면을 건너뛰고 로그인 창을 바로 엽니다. 주소의 표시는 지웁니다.
+  useEffect(() => {
+    if (isLoading) return
+    let wantsLogin = false
+    try {
+      const params = new URLSearchParams(window.location.search)
+      wantsLogin = params.get('login') === '1'
+      if (wantsLogin) {
+        params.delete('login')
+        const rest = params.toString()
+        window.history.replaceState(window.history.state, '', window.location.pathname + (rest ? `?${rest}` : '') + window.location.hash)
+      }
+    } catch { /* 주소 파싱 실패는 무시 */ }
+    if (wantsLogin && isGuest) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 주소는 화면이 뜬 뒤에만 읽을 수 있습니다
+      setLandingDismissed(true)
+      setShowAuthModal(true)
+    }
+  }, [isLoading, isGuest])
+
   // ── 가입 환영 팝업 ──
   // 승인이 끝난 성도인데 아직 환영 인사를 못 받았으면 딱 한 번 띄웁니다.
   // (추가정보 입력 모달이 떠 있는 동안에는 겹치지 않게 기다립니다)

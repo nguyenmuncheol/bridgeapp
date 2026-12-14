@@ -29,6 +29,12 @@
   - posts 에 `category = 'GRATITUDE'` 로 저장, 하루 1개(서버 유니크 인덱스, 하노이 날짜), 감사 카드 자동 회전, 순위 없음(내 연속 기록만)
   - 기간·규칙 숫자는 `src/lib/gratitude.ts`, 서버 설정은 `supabase/migrations/20261206090000_gratitude_tree.sql`
 
+- **🎮 성탄 레크레이션 (`/christmas`)**: 홈 화면 배너(로그인 안 한 분에게도 보임) → 스테이지 8개 개인전, 패스/페일
+  - 성도는 로그인 + 앱(PWA)으로 입장, 손님은 이름만 입력(앱 설치·알림 스테이지 자동 통과)
+  - 순위 = 통과 수 ↓ → 마지막 통과 시각(서버) ↑ = 선물 고르기 순서 · 큰 화면 순위표 `/christmas?view=board`
+  - 행사 열기/마감·마감 시각·도우미 비밀번호·아기천사 단어·게임 난이도는 `/christmas` 안의 **관리자** 화면에서 바꿉니다
+  - 스테이지 정의·성경구절은 `src/lib/xmas.ts`, 화면은 `src/components/xmas/`, 서버는 `supabase/migrations/20261214090000_xmas_recreation.sql`
+
 ### 📅 2) NewsTab (`src/components/news/NewsTab.tsx`)
 - **출석체크 버튼 강조**: 미완료 시 `🚨 8월9일(일) 출석체크` (rose 파동 애니메이션), 완료 시 `✅ 출석체크 완료` (emerald)
 - **출석체크 UI**: 전원 출석 단축 버튼, 결석 사유 선택사항(optional), 결석 태그 5종 (`[출근/출장, 여행, 아파요, 개인사정, 가족방문]`)

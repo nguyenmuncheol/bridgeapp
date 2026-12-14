@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, ArrowRight } from 'lucide-react'
+import XmasBanner from '../xmas/XmasBanner'
 
 interface LandingPageProps {
   /** 마지막 섹션까지 스크롤했거나 버튼을 눌렀을 때 — 실제 앱 화면으로 전환합니다 */
@@ -159,6 +160,8 @@ const GRADIENTS = [
 export default function LandingPage({ onEnter }: LandingPageProps) {
   return (
     <div className="w-full max-w-lg md:max-w-xl mx-auto relative font-sans text-white">
+      {/* 🎄 성탄 레크레이션 진행 중에만 아래에 입장 버튼이 떠 있습니다 */}
+      <XmasBanner variant="floating" />
       {/* 1. 히어로 */}
       <PhotoSection gradient={GRADIENTS[0]} scrollHint>
         <div className="text-center space-y-5">
