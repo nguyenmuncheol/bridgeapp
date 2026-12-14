@@ -54,8 +54,7 @@ export default function CrossCatch({ seconds, target, onEnd }: {
     const started = last
     let lastX = 50
     let nextGap = 0.45
-    // 같은 종류가 너무 길게 이어지지 않게 (함정 연속 최대 2개, 십자가 연속 최대 3개)
-    let trapRun = 0
+    // 십자가만 너무 길게 이어지지 않게 (십자가 연속 최대 3개, 함정은 제한 없음)
     let crossRun = 0
 
     const loop = (now: number) => {
@@ -65,22 +64,20 @@ export default function CrossCatch({ seconds, target, onEnd }: {
       const h = area?.clientHeight ?? 420
       const progress = Math.min(1, (now - started) / 1000 / seconds)
 
-      // 일정한 간격(살짝 흔들림)으로 하나씩 떨어집니다. 점점 빨라지고 자주 떨어져요.
+      // 들쭉날쭉한 간격으로 떨어집니다 (겹치기도 해야 함정을 누를 일이 생겨요). 점점 빨라지고 자주 떨어져요.
       spawnAcc += dt
       if (spawnAcc >= nextGap && !ended.current) {
-        spawnAcc -= nextGap
-        nextGap = (0.45 - progress * 0.17) * (0.9 + Math.random() * 0.2)
+        spawnAcc = 0
+        nextGap = (0.5 - progress * 0.2) * (0.4 + Math.random() * 1.2)
         let isTrap = Math.random() < 0.4 + progress * 0.12
-        if (trapRun >= 2) isTrap = false
-        else if (crossRun >= 3) isTrap = true
-        trapRun = isTrap ? trapRun + 1 : 0
+        if (crossRun >= 3) isTrap = true
         crossRun = isTrap ? 0 : crossRun + 1
         const trap = TRAPS[Math.floor(Math.random() * TRAPS.length)]
         // 바로 앞 그림과 너무 붙지 않게 가로 위치를 고릅니다.
         let x = 0
         for (let i = 0; i < 6; i++) {
           x = 8 + Math.random() * 84
-          if (Math.abs(x - lastX) > 25) break
+          if (Math.abs(x - lastX) > 22) break
         }
         lastX = x
         itemsRef.current.push({
@@ -88,8 +85,8 @@ export default function CrossCatch({ seconds, target, onEnd }: {
           kind: isTrap ? trap.kind : 'cross',
           x,
           y: -SIZE,
-          // 같은 때 나온 것끼리는 속도를 거의 같게 → 뒤에 나온 게 앞의 것을 따라잡아 뭉치지 않음
-          speed: (h / 2.1) * (1 + progress * 1.1) * (0.96 + Math.random() * 0.08),
+          // 그림마다 속도가 달라서 서로 따라잡아 겹치기도 합니다.
+          speed: (h / 2.1) * (1 + progress * 1.1) * (0.85 + Math.random() * 0.35),
           vx: (Math.random() < 0.5 ? -1 : 1) * (25 + Math.random() * 35) * (1 + progress * 0.8),
           wobble: Math.random() * Math.PI * 2,
           swayAmp: 14 + Math.random() * 18,
