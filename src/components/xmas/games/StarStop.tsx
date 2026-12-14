@@ -3,12 +3,16 @@
 import { useEffect, useRef, useState } from 'react'
 
 /**
- * 7. 마굿간 위의 별 — 좌우로 움직이는 별을 [멈추기]로 세워, 마굿간 지붕 위 빛나는 칸 안에 들면 통과.
+ * 7. 마굿간 위의 별 — 좌우로 움직이는 별을 [멈추기]로 세워, 마굿간 지붕 위 빛나는 칸 안에
+ *    rounds 번 연속으로 들면 통과. 한 번이라도 벗어나면 실패.
  * zonePct: 성공 칸 너비(트랙의 %) · speed: 1 이면 한 번 왕복에 약 2초
  */
-export default function StarStop({ zonePct, speed, onEnd }: {
-  zonePct: number; speed: number; onEnd: (passed: boolean, note?: string) => void
+export default function StarStop({ zonePct, speed, rounds, onEnd }: {
+  zonePct: number; speed: number; rounds: number; onEnd: (passed: boolean, note?: string) => void
 }) {
+  const total = Math.max(1, Math.round(rounds))
+  // 지금 몇 번째 도전인지 (0부터). 성공하면 다음 판으로 넘어가 별이 다시 움직입니다.
+  const [turn, setTurn] = useState(0)
   const [pos, setPos] = useState(0)          // 0~100 (별 가운데의 가로 위치 %)
   const [stopped, setStopped] = useState<null | boolean>(null)
   const posRef = useRef(0)
@@ -20,6 +24,7 @@ export default function StarStop({ zonePct, speed, onEnd }: {
   const zoneRight = 50 + zonePct / 2
 
   useEffect(() => {
+    stoppedRef.current = false
     let raf = 0
     const period = 2000 / Math.max(0.2, speed) // ms, 한 번 왕복
     phaseRef.current = Math.random()
@@ -38,7 +43,7 @@ export default function StarStop({ zonePct, speed, onEnd }: {
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [speed])
+  }, [speed, turn])
 
   const stop = () => {
     if (stoppedRef.current) return
@@ -48,11 +53,23 @@ export default function StarStop({ zonePct, speed, onEnd }: {
     const margin = zonePct * 0.1
     const ok = p >= zoneLeft + margin && p <= zoneRight - margin
     setStopped(ok)
-    setTimeout(() => onEnd(ok, ok ? undefined : '별이 빛나는 칸을 벗어났어요'), 900)
+    if (!ok) {
+      setTimeout(() => onEnd(false, `${turn + 1}번째에서 별이 빛나는 칸을 벗어났어요`), 900)
+    } else if (turn + 1 >= total) {
+      setTimeout(() => onEnd(true), 900)
+    } else {
+      setTimeout(() => { setStopped(null); setTurn(t => t + 1) }, 900)
+    }
   }
 
   return (
     <div className="space-y-4">
+      <div className="flex items-center justify-center gap-2" aria-label={`${total}번 중 ${turn}번 성공`}>
+        {Array.from({ length: total }, (_, i) => (
+          <span key={i} className={`text-2xl ${i < turn || (i === turn && stopped === true) ? '' : 'opacity-25 grayscale'}`} aria-hidden>⭐</span>
+        ))}
+        <span className="ml-1 text-sm font-black text-amber-200">{Math.min(turn + 1, total)} / {total}번째</span>
+      </div>
       <div
         className="relative h-72 rounded-2xl overflow-hidden border border-white/20 select-none"
         style={{ background: 'linear-gradient(180deg, #0b1d3a 0%, #1b2f55 70%, #3b2a1a 100%)' }}
@@ -91,7 +108,7 @@ export default function StarStop({ zonePct, speed, onEnd }: {
         {stopped !== null && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/30 animate-fade-in">
             <span className={`text-2xl font-black ${stopped ? 'text-amber-200' : 'text-rose-300'}`}>
-              {stopped ? '✨ 딱 맞았어요!' : '아쉬워요!'}
+              {stopped ? (turn + 1 >= total ? '✨ 모두 성공!' : `✨ ${turn + 1}번 성공! 한 번 더`) : '아쉬워요!'}
             </span>
           </div>
         )}

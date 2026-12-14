@@ -34,6 +34,8 @@ export const STAGES: StageDef[] = [
     guide: [
       '교회 홈페이지를 휴대폰 홈 화면에 "앱"으로 설치하고, 알림을 켜는 스테이지입니다.',
       '두 가지가 모두 확인되면 자동으로 통과됩니다.',
+      '설치나 알림 설정이 어려우면 임진재 형제에게 문의해 주세요.',
+      '휴대폰(아이폰 버전 등) 문제로 도저히 안 되면, 임진재 형제가 통과 비밀번호를 눌러 드려요.',
     ],
     rule: () => '앱으로 입장 + 알림 켜기 (자동 확인)',
   },
@@ -50,10 +52,10 @@ export const STAGES: StageDef[] = [
   },
   {
     no: 3, emoji: '⚔️', title: '종이컵 펜싱', kind: 'code',
-    short: '손바닥 위 종이컵을 지키고 상대 컵 떨어뜨리기',
+    short: '손등 위 종이컵을 지키고 상대 컵 떨어뜨리기',
     guide: [
-      '4명이 모이면 시작합니다. 한 손바닥 위에 종이컵을 올려요.',
-      '다른 손으로 상대의 컵을 쳐서 떨어뜨립니다. 컵을 손으로 잡거나 손바닥을 오므리면 반칙!',
+      '4명이 모이면 시작합니다. 한 손의 손등 위에 종이컵을 올려요.',
+      '다른 손으로 상대의 컵을 쳐서 떨어뜨립니다. 내 컵을 손으로 잡거나 붙들면 반칙!',
       '4명 중 2명이 통과합니다. 진행은 도우미가 맡아요.',
       '세 번 도전했는데도 통과하지 못하면 도우미가 통과시켜 드립니다.',
       '통과하면 도우미가 휴대폰에 통과 비밀번호를 눌러 줍니다.',
@@ -94,9 +96,9 @@ export const STAGES: StageDef[] = [
     short: '움직이는 별을 마굿간 위에 딱!',
     guide: [
       '별이 좌우로 움직여요. [멈추기]를 눌러 별을 마굿간 지붕 위 빛나는 칸에 세우세요.',
-      '칸 안에 멈추면 통과, 벗어나면 다시 도전!',
+      '한 판에 연속으로 성공해야 통과! 한 번이라도 벗어나면 실패예요.',
     ],
-    rule: () => '별을 마굿간 위 빛나는 칸에 멈추기',
+    rule: c => `별을 빛나는 칸에 ${c.starRounds}번 연속 멈추기`,
   },
   {
     no: 8, emoji: '📖', title: '성경구절 빈칸 채우기', kind: 'game',
@@ -104,7 +106,7 @@ export const STAGES: StageDef[] = [
     guide: [
       '성탄과 관련된 성경구절 3개가 나옵니다. 빈칸에 들어갈 단어를 직접 써 주세요.',
       '띄어쓰기는 상관없어요. 세 문제를 모두 맞혀야 통과입니다.',
-      '틀리면 다른 문제로 다시 도전할 수 있어요.',
+      '틀리면 잠시 뒤 다른 문제로 다시 도전할 수 있어요.',
     ],
     rule: () => '3문제 모두 정답',
   },
@@ -121,21 +123,27 @@ export interface XmasGameConfig {
   starZonePct: number
   /** 별 속도 배수 (1 = 한 번 왕복에 약 2초) */
   starSpeed: number
+  /** 별을 몇 번 연속 성공해야 통과하는지 */
+  starRounds: number
+  /** 휴대폰 게임 실패 뒤 다시 도전까지 기다리는 초 */
+  retrySeconds: number
 }
 
 export const DEFAULT_GAME_CONFIG: XmasGameConfig = {
-  cardSeconds: 25, crossSeconds: 30, crossTarget: 15, starZonePct: 8, starSpeed: 1.3,
+  cardSeconds: 30, crossSeconds: 30, crossTarget: 15, starZonePct: 8, starSpeed: 1.3,
+  starRounds: 3, retrySeconds: 60,
 }
 
 export function normalizeConfig(raw: unknown): XmasGameConfig {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   const num = (k: keyof XmasGameConfig) => {
     const v = Number(r[k])
-    return Number.isFinite(v) && v > 0 ? v : DEFAULT_GAME_CONFIG[k]
+    return Number.isFinite(v) && (v > 0 || (k === 'retrySeconds' && v === 0)) && r[k] !== null && r[k] !== '' ? v : DEFAULT_GAME_CONFIG[k]
   }
   return {
     cardSeconds: num('cardSeconds'), crossSeconds: num('crossSeconds'), crossTarget: num('crossTarget'),
     starZonePct: num('starZonePct'), starSpeed: num('starSpeed'),
+    starRounds: Math.round(num('starRounds')), retrySeconds: num('retrySeconds'),
   }
 }
 
@@ -252,6 +260,7 @@ export interface AdminParticipant extends RankRow {
 export interface AdminSettings {
   phase: XmasPhase
   endsAt: string | null
+  appCode: string
   cupCode: string
   fencingCode: string
   angelWords: string[]
@@ -288,7 +297,7 @@ export function xmasCheckApp(standalone: boolean, push?: boolean) {
   })
 }
 
-export function xmasSubmitCode(stage: 2 | 3, code: string) {
+export function xmasSubmitCode(stage: 1 | 2 | 3, code: string) {
   return rpc<{ ok: boolean; lockedUntil: string | null }>('xmas_submit_code', { p_stage: stage, p_code: code, ...tokenArg() })
 }
 
@@ -296,8 +305,9 @@ export function xmasSubmitAngel(words: string[]) {
   return rpc<{ ok: boolean; lockedUntil: string | null; boxes: boolean[] | null }>('xmas_submit_angel', { p_words: words, ...tokenArg() })
 }
 
+/** 게임 시작. 실패 뒤 대기 시간이 남았으면 ok=false 와 남은 초를 돌려줍니다. */
 export function xmasStartGame(stage: number) {
-  return rpc<void>('xmas_start_game', { p_stage: stage, ...tokenArg() })
+  return rpc<{ ok: boolean; waitSeconds: number }>('xmas_start_game', { p_stage: stage, ...tokenArg() })
 }
 
 export function xmasFinishGame(stage: number, passed: boolean) {
@@ -315,7 +325,7 @@ export async function xmasAdminGet(): Promise<{ settings: AdminSettings; partici
 
 export function xmasAdminSaveSettings(s: AdminSettings) {
   return rpc<void>('xmas_admin_save_settings', {
-    p_phase: s.phase, p_ends_at: s.endsAt, p_cup_code: s.cupCode, p_fencing_code: s.fencingCode,
+    p_phase: s.phase, p_ends_at: s.endsAt, p_app_code: s.appCode, p_cup_code: s.cupCode, p_fencing_code: s.fencingCode,
     p_angel_words: s.angelWords, p_config: s.config, p_test_mode: !!s.testMode,
   })
 }

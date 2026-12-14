@@ -176,12 +176,41 @@ export function AppStagePanel({ status, state, onChanged }: PanelProps) {
       {msg && <p className="text-xs text-rose-200 text-center leading-relaxed">{msg}</p>}
 
       <AppGuide show={check?.app ? 'push' : 'all'} />
+
+      <div className="rounded-2xl bg-white/10 border border-white/20 p-3 text-center space-y-1">
+        <p className="text-sm font-black text-amber-200">🙋 설치나 알림 설정이 어려우신가요?</p>
+        <p className="text-xs text-white/85 leading-relaxed"><b>임진재 형제</b>에게 문의해 주세요.</p>
+      </div>
+      <HelperCodeForm
+        stageNo={1}
+        state={state}
+        onChanged={onChanged}
+        title="🔐 도우미 통과 (임진재 형제)"
+        desc={<>휴대폰(아이폰 버전 등) 문제로 도저히 설치·알림이 안 될 때만 쓰는 칸이에요. <b>임진재 형제에게 휴대폰을 건네 주세요.</b></>}
+      />
     </div>
   )
 }
 
 // ── 2·3. 도우미 비밀번호 ─────────────────────────────────────────────────
 export function CodeStagePanel({ stage, status, state, onChanged }: PanelProps) {
+  if (status === 'pass') return <PassBanner />
+  return (
+    <div className="space-y-3">
+      <ClosedNotice state={state} />
+      <HelperCodeForm stageNo={stage.no as 2 | 3} state={state} onChanged={onChanged} />
+    </div>
+  )
+}
+
+/** 도우미가 통과 비밀번호를 눌러 주는 칸 (1·2·3번) */
+function HelperCodeForm({ stageNo, state, onChanged, title = '🔐 도우미 확인', desc }: {
+  stageNo: 1 | 2 | 3
+  state: XmasState
+  onChanged: () => Promise<void> | void
+  title?: string
+  desc?: React.ReactNode
+}) {
   const formId = useId()
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
@@ -189,15 +218,13 @@ export function CodeStagePanel({ stage, status, state, onChanged }: PanelProps) 
   const [lockedUntil, setLockedUntil] = useState<string | null>(state.me?.lockedUntil ?? null)
   const lockLeft = useLockLeft(lockedUntil)
 
-  if (status === 'pass') return <PassBanner />
-
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (busy || !code.trim() || lockLeft > 0) return
     setBusy(true)
     setMsg('')
     try {
-      const r = await xmasSubmitCode(stage.no as 2 | 3, code)
+      const r = await xmasSubmitCode(stageNo, code)
       if (r.ok) { setCode(''); await onChanged(); return }
       setLockedUntil(r.lockedUntil)
       setMsg(r.lockedUntil ? '여러 번 틀려서 잠시 입력이 막혔어요.' : '비밀번호가 맞지 않아요.')
@@ -210,12 +237,11 @@ export function CodeStagePanel({ stage, status, state, onChanged }: PanelProps) 
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3">
-      <ClosedNotice state={state} />
+    <form onSubmit={submit}>
       <div className="rounded-2xl bg-white p-4 space-y-3">
-        <label htmlFor={`${formId}-code`} className="block text-sm font-black text-red-800">🔐 도우미 확인</label>
+        <label htmlFor={`${formId}-code`} className="block text-sm font-black text-red-800">{title}</label>
         <p className="text-2xs text-gray-500 leading-relaxed">
-          게임에 성공하면 <b>도우미에게 휴대폰을 건네 주세요.</b> 도우미가 통과 비밀번호를 직접 입력합니다.
+          {desc ?? <>게임에 성공하면 <b>도우미에게 휴대폰을 건네 주세요.</b> 도우미가 통과 비밀번호를 직접 입력합니다.</>}
         </p>
         <input
           id={`${formId}-code`}
@@ -323,17 +349,32 @@ export function GameStagePanel({ stage, status, state, onChanged, onBack }: Pane
   const [result, setResult] = useState<{ passed: boolean; note?: string } | null>(null)
   const [msg, setMsg] = useState('')
   const [round, setRound] = useState(0)
+  const retrySeconds = state.config.retrySeconds
+  // 실패한 뒤 다시 도전할 수 있는 시각 (서버가 최종 판정, 화면은 안내용)
+  const [retryUntil, setRetryUntil] = useState<string | null>(() => {
+    if (status === 'pass') return null
+    const last = state.me?.results.find(r => r.stage === stage.no)?.lastFailedAt
+    return last ? new Date(Date.parse(last) + retrySeconds * 1000).toISOString() : null
+  })
+  const waitLeft = useLockLeft(retryUntil)
 
   const start = async () => {
+    if (waitLeft > 0) return
+    const prev = phase
     setMsg('')
     setPhase('starting')
     try {
-      await xmasStartGame(stage.no)
-      setRound(r => r + 1)
+      const r = await xmasStartGame(stage.no)
+      if (!r.ok) {
+        setRetryUntil(new Date(Date.now() + r.waitSeconds * 1000).toISOString())
+        setPhase(prev === 'result' ? 'result' : 'intro')
+        return
+      }
+      setRound(n => n + 1)
       setPhase('playing')
     } catch (err) {
       setMsg(friendlyError(err))
-      setPhase('intro')
+      setPhase(prev === 'result' ? 'result' : 'intro')
     }
   }
 
@@ -342,6 +383,9 @@ export function GameStagePanel({ stage, status, state, onChanged, onBack }: Pane
     try {
       const r = await xmasFinishGame(stage.no, passed)
       setResult({ passed: r.passed, note: r.passed ? undefined : (r.reason || note) })
+      if (!r.passed && status !== 'pass' && retrySeconds > 0) {
+        setRetryUntil(new Date(Date.now() + retrySeconds * 1000).toISOString())
+      }
     } catch (err) {
       setResult({ passed: false, note: friendlyError(err) })
     }
@@ -356,7 +400,7 @@ export function GameStagePanel({ stage, status, state, onChanged, onBack }: Pane
       <div className="relative">
         {stage.no === 5 && <CardMatch key={round} seconds={c.cardSeconds} onEnd={end} />}
         {stage.no === 6 && <CrossCatch key={round} seconds={c.crossSeconds} target={c.crossTarget} onEnd={end} />}
-        {stage.no === 7 && <StarStop key={round} zonePct={c.starZonePct} speed={c.starSpeed} onEnd={end} />}
+        {stage.no === 7 && <StarStop key={round} zonePct={c.starZonePct} speed={c.starSpeed} rounds={c.starRounds} onEnd={end} />}
         {stage.no === 8 && <VerseFill key={round} onEnd={end} />}
         {phase === 'saving' && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-2xl">
@@ -380,10 +424,12 @@ export function GameStagePanel({ stage, status, state, onChanged, onBack }: Pane
         )}
         <div className="grid grid-cols-2 gap-2">
           <button type="button" onClick={onBack} className="py-3.5 rounded-2xl bg-white/15 text-white text-sm font-bold">스테이지 목록</button>
-          <button type="button" onClick={start} disabled={!state.canRecord} className="py-3.5 rounded-2xl bg-amber-300 text-red-950 text-sm font-black disabled:opacity-50">
-            {result.passed ? '한 번 더 하기' : '다시 도전'}
+          <button type="button" onClick={start} disabled={!state.canRecord || waitLeft > 0} className="py-3.5 rounded-2xl bg-amber-300 text-red-950 text-sm font-black disabled:opacity-50">
+            {waitLeft > 0 ? `${waitLeft}초 뒤 다시 도전` : result.passed ? '한 번 더 하기' : '다시 도전'}
           </button>
         </div>
+        {waitLeft > 0 && <p className="text-center text-2xs text-white/70">실패하면 {retrySeconds}초 뒤에 다시 도전할 수 있어요. 그동안 다른 스테이지에 도전해 보세요!</p>}
+        {msg && <p className="text-xs text-rose-200 text-center">{msg}</p>}
       </div>
     )
   }
@@ -395,12 +441,16 @@ export function GameStagePanel({ stage, status, state, onChanged, onBack }: Pane
       <button
         type="button"
         onClick={start}
-        disabled={phase === 'starting' || !state.canRecord}
+        disabled={phase === 'starting' || !state.canRecord || waitLeft > 0}
         className="w-full py-5 rounded-2xl bg-amber-300 text-red-950 text-lg font-black shadow-lg active:scale-95 transition-transform disabled:opacity-50"
       >
-        {phase === 'starting' ? '준비 중...' : status === 'pass' ? '▶ 한 번 더 하기' : '▶ 게임 시작'}
+        {phase === 'starting' ? '준비 중...' : waitLeft > 0 ? `⏳ ${waitLeft}초 뒤 다시 도전` : status === 'pass' ? '▶ 한 번 더 하기' : '▶ 게임 시작'}
       </button>
-      {status === 'fail' && <p className="text-center text-2xs text-white/70">마감 전까지 몇 번이든 다시 도전할 수 있어요.</p>}
+      {status !== 'pass' && (
+        <p className="text-center text-2xs text-white/70">
+          마감 전까지 몇 번이든 도전할 수 있어요.{retrySeconds > 0 ? ` 실패하거나 도중에 그만두면 ${retrySeconds}초 뒤에 다시 도전할 수 있어요.` : ''}
+        </p>
+      )}
       {msg && <p className="text-xs text-rose-200 text-center">{msg}</p>}
     </div>
   )
