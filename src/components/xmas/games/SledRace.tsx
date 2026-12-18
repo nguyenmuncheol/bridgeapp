@@ -11,10 +11,10 @@ import {
 } from './sledSim'
 
 /**
- * 8. 썰매 레이스 — 4대가 동시에 달려서 2등 안에 들어오면 통과.
+ * 8. 썰매 레이스 — 4대가 동시에 달려서 1등으로 들어오면 통과.
  *
  * · 대기실: 서버(xmas_sled_join)가 같은 때 들어온 사람을 한 경주로 묶습니다.
- *   4명이 모이면 바로, 20초가 지나도 덜 모이면 빈자리를 🦌 루돌프 · ⛄ 눈사람 · 🎅 산타 썰매가 채우고 출발.
+ *   4명이 모이면 바로, 30초가 지나도 덜 모이면 빈자리를 🦌 루돌프 · ⛄ 눈사람 · 🎅 산타 썰매가 채우고 출발.
  * · 코스: 서버가 준 seed 로 모두에게 똑같이 만듭니다(거리 단위 = 기본 속도로 1초).
  * · 다른 사람 썰매 위치는 Supabase Realtime 방송으로 주고받고(화면용), 순위 판정은 서버가
  *   결승 도착 시각(xmas_sled_finish 호출 시각)으로 합니다. 컴퓨터 썰매의 도착 시각도 서버가 정합니다.
@@ -854,10 +854,10 @@ export default function SledRace({ onEnd }: {
     <div className="space-y-2 select-none">
       {/* 위 상태줄: 지금 순위 · 시간 */}
       <div className="flex items-center justify-between gap-2 px-1">
-        <span className={`px-3 py-0.5 rounded-full text-base font-black ${started && hud.place <= 2 ? 'bg-amber-300 text-red-950' : 'bg-white/15 text-white'}`}>
+        <span className={`px-3 py-0.5 rounded-full text-base font-black ${started && hud.place <= 1 ? 'bg-amber-300 text-red-950' : 'bg-white/15 text-white'}`}>
           {started ? `${medal[hud.place - 1] ?? ''} ${hud.place}등 / 4` : '🛷 대기 중'}
         </span>
-        <span className="text-xs font-bold text-white/80">2등 안에 들면 통과!</span>
+        <span className="text-xs font-bold text-white/80">1등 하면 통과!</span>
         <span className="text-base font-black tabular-nums text-amber-200">⏱ {hud.time.toFixed(1)}초</span>
       </div>
       {/* 결승점까지 진행: 썰매마다 색 점 */}
@@ -884,7 +884,7 @@ export default function SledRace({ onEnd }: {
           <div className="absolute inset-0 flex items-center justify-center bg-slate-900/45 p-5 animate-fade-in">
             <div className="w-full max-w-xs rounded-3xl bg-white/95 p-5 text-center shadow-2xl space-y-3">
               <p className="text-base font-black text-red-800">🛷 함께 달릴 썰매를 모으는 중</p>
-              <p className="text-3xs text-gray-400">썰매 레이스 v4</p>
+              <p className="text-3xs text-gray-400">썰매 레이스 v5</p>
               {error ? (
                 <p className="text-sm text-rose-600">{error}</p>
               ) : !match ? (
