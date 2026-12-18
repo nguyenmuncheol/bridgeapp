@@ -11,10 +11,10 @@ import {
 } from './sledSim'
 
 /**
- * 9. 썰매 레이스 — 3대가 동시에 달려서 2등 안에 들어오면 통과.
+ * 8. 썰매 레이스 — 4대가 동시에 달려서 2등 안에 들어오면 통과.
  *
  * · 대기실: 서버(xmas_sled_join)가 같은 때 들어온 사람을 한 경주로 묶습니다.
- *   3명이 모이면 바로, 20초가 지나도 덜 모이면 빈자리를 🦌 루돌프 · ⛄ 눈사람 썰매가 채우고 출발.
+ *   4명이 모이면 바로, 20초가 지나도 덜 모이면 빈자리를 🦌 루돌프 · ⛄ 눈사람 · 🎅 산타 썰매가 채우고 출발.
  * · 코스: 서버가 준 seed 로 모두에게 똑같이 만듭니다(거리 단위 = 기본 속도로 1초).
  * · 다른 사람 썰매 위치는 Supabase Realtime 방송으로 주고받고(화면용), 순위 판정은 서버가
  *   결승 도착 시각(xmas_sled_finish 호출 시각)으로 합니다. 컴퓨터 썰매의 도착 시각도 서버가 정합니다.
@@ -48,9 +48,9 @@ interface Racer {
 interface Marker { name: string; color: string; pct: number; me: boolean }
 interface Hud { count: string | null; boost: 'boost' | 'ramp' | null; place: number; time: number; markers: Marker[] }
 
-const COATS = ['#dc2626', '#2563eb', '#7c3aed']
-const BOT_COATS = ['#a16207', '#0891b2']
-const BOT_ICON: Record<string, string> = { 루돌프: '🦌', 눈사람: '⛄' }
+const COATS = ['#dc2626', '#2563eb', '#7c3aed', '#db2777']
+const BOT_COATS = ['#a16207', '#0891b2', '#ea580c']
+const BOT_ICON: Record<string, string> = { 루돌프: '🦌', 눈사람: '⛄', 산타: '🎅' }
 
 export default function SledRace({ onEnd }: {
   onEnd: (passed: boolean, note?: string, recorded?: boolean) => void
@@ -194,12 +194,12 @@ export default function SledRace({ onEnd }: {
     function setup(m: SledMatch) {
       course = buildCourse(m.seed)
       const list: Racer[] = m.players.map((pl, i) => ({
-        id: pl.id, name: pl.name, coat: COATS[i % COATS.length], me: pl.id === m.me, d: 0, xn: 0.3 + i * 0.2,
+        id: pl.id, name: pl.name, coat: COATS[i % COATS.length], me: pl.id === m.me, d: 0, xn: 0.2 + i * 0.2,
       }))
       m.bots.forEach((b, i) => {
-        const xn = 0.3 + list.length * 0.2
+        const xn = 0.2 + list.length * 0.2
         list.push({
-          id: `bot${i}`, name: `${BOT_ICON[b.name] ?? ''}${b.name}`, coat: BOT_COATS[i % 2],
+          id: `bot${i}`, name: `${BOT_ICON[b.name] ?? ''}${b.name}`, coat: BOT_COATS[i % BOT_COATS.length],
           bot: planBot(course!, (m.seed ^ (i + 1) * 0x9e3779b1) >>> 0, Number(b.time), xn),
           d: 0, xn,
         })
@@ -847,7 +847,7 @@ export default function SledRace({ onEnd }: {
     ? Math.max(0, Math.ceil((Date.parse(match.deadline) - (nowMs + offsetRef.current)) / 1000)) : 0
   const slots: { name: string; color: string; me?: boolean }[] = []
   match?.players.forEach((pl, i) => slots.push({ name: pl.name, color: COATS[i % COATS.length], me: pl.id === match.me }))
-  match?.bots.forEach((b, i) => slots.push({ name: `${BOT_ICON[b.name] ?? ''} ${b.name}`, color: BOT_COATS[i % 2] }))
+  match?.bots.forEach((b, i) => slots.push({ name: `${BOT_ICON[b.name] ?? ''} ${b.name}`, color: BOT_COATS[i % BOT_COATS.length] }))
   const medal = ['🥇', '🥈', '🥉']
 
   return (
@@ -855,7 +855,7 @@ export default function SledRace({ onEnd }: {
       {/* 위 상태줄: 지금 순위 · 시간 */}
       <div className="flex items-center justify-between gap-2 px-1">
         <span className={`px-3 py-0.5 rounded-full text-base font-black ${started && hud.place <= 2 ? 'bg-amber-300 text-red-950' : 'bg-white/15 text-white'}`}>
-          {started ? `${medal[hud.place - 1] ?? ''} ${hud.place}등 / 3` : '🛷 대기 중'}
+          {started ? `${medal[hud.place - 1] ?? ''} ${hud.place}등 / 4` : '🛷 대기 중'}
         </span>
         <span className="text-xs font-bold text-white/80">2등 안에 들면 통과!</span>
         <span className="text-base font-black tabular-nums text-amber-200">⏱ {hud.time.toFixed(1)}초</span>
@@ -884,7 +884,7 @@ export default function SledRace({ onEnd }: {
           <div className="absolute inset-0 flex items-center justify-center bg-slate-900/45 p-5 animate-fade-in">
             <div className="w-full max-w-xs rounded-3xl bg-white/95 p-5 text-center shadow-2xl space-y-3">
               <p className="text-base font-black text-red-800">🛷 함께 달릴 썰매를 모으는 중</p>
-              <p className="text-3xs text-gray-400">썰매 레이스 v3</p>
+              <p className="text-3xs text-gray-400">썰매 레이스 v4</p>
               {error ? (
                 <p className="text-sm text-rose-600">{error}</p>
               ) : !match ? (
@@ -892,7 +892,7 @@ export default function SledRace({ onEnd }: {
               ) : (
                 <>
                   <ul className="space-y-1.5">
-                    {[0, 1, 2].map(i => (
+                    {[0, 1, 2, 3].map(i => (
                       <li key={i} className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold ${slots[i] ? 'bg-gray-50 text-gray-800' : 'bg-gray-100 text-gray-400'}`}>
                         <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: slots[i]?.color ?? '#d1d5db' }} />
                         <span className="truncate">{slots[i] ? slots[i].name : '기다리는 중...'}</span>
@@ -901,8 +901,8 @@ export default function SledRace({ onEnd }: {
                     ))}
                   </ul>
                   <p className="text-xs text-gray-500 leading-relaxed">
-                    <b className="text-red-700 text-base tabular-nums">{waitLeft}초</b> 안에 3명이 안 모이면<br />
-                    🦌 루돌프 · ⛄ 눈사람 썰매가 빈자리를 채워요
+                    <b className="text-red-700 text-base tabular-nums">{waitLeft}초</b> 안에 4명이 안 모이면<br />
+                    🦌 루돌프 · ⛄ 눈사람 · 🎅 산타 썰매가<br />빈자리를 채워요
                   </p>
                 </>
               )}

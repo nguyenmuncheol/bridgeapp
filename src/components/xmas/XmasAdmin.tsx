@@ -218,16 +218,13 @@ export default function XmasAdmin({ onChanged }: { onChanged: () => void }) {
           <div className="grid grid-cols-2 gap-2">
             {([
               ['cardSeconds', '🃏 카드 제한시간(초)'],
-              ['crossSeconds', '십자가 제한시간(초)'],
-              ['crossTarget', '십자가 목표 개수'],
               ['starZonePct', '⭐ 별 성공칸 너비(%) · 작을수록 어려움'],
               ['starSpeed', '⭐ 별 속도(1=보통)'],
               ['starRounds', '⭐ 별 연속 성공 횟수'],
-              ['retrySeconds', '⏳ 게임 실패 후 대기(초)'],
             ] as const).map(([k, label]) => (
               <div key={k} className="space-y-0.5">
                 <label htmlFor={`${formId}-${k}`} className="text-3xs font-bold text-gray-500">{label}</label>
-                <input id={`${formId}-${k}`} type="number" step={k === 'starSpeed' ? 0.1 : 1} min={k === 'starSpeed' ? 0.3 : k === 'retrySeconds' ? 0 : 1}
+                <input id={`${formId}-${k}`} type="number" step={k === 'starSpeed' ? 0.1 : 1} min={k === 'starSpeed' ? 0.3 : 1}
                   value={settings.config[k]} onChange={e => setCfg(k, e.target.value)} className={inputCls} />
               </div>
             ))}

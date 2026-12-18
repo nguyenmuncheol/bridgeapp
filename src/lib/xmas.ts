@@ -82,17 +82,7 @@ export const STAGES: StageDef[] = [
     rule: c => `${c.cardSeconds}초 안에 8쌍 모두 맞추기`,
   },
   {
-    no: 6, emoji: '✝️', title: '십자가를 잡아라', kind: 'game',
-    short: '떨어지는 십자가만 쏙쏙! 함정은 조심',
-    guide: [
-      '하늘에서 십자가와 함정이 떨어집니다. 십자가만 눌러서 모으세요.',
-      '💣 폭탄 · 🐍 뱀 · 🌵 가시 · ⛈️ 먹구름은 함정! 한 번이라도 누르면 바로 실패예요.',
-      '십자가가 좌우로 마구 흔들리며 떨어지고, 갈수록 더 빨라져요!',
-    ],
-    rule: c => `${c.crossSeconds}초 안에 십자가 ${c.crossTarget}개 (함정 누르면 실패)`,
-  },
-  {
-    no: 7, emoji: '⭐', title: '마굿간 위의 별', kind: 'game',
+    no: 6, emoji: '⭐', title: '마굿간 위의 별', kind: 'game',
     short: '움직이는 별을 마굿간 위에 딱!',
     guide: [
       '별이 좌우로 움직여요. [멈추기]를 눌러 별을 마굿간 지붕 위 빛나는 칸에 세우세요.',
@@ -101,22 +91,23 @@ export const STAGES: StageDef[] = [
     rule: c => `별을 빛나는 칸에 ${c.starRounds}번 연속 멈추기`,
   },
   {
-    no: 8, emoji: '📖', title: '성경구절 빈칸 채우기', kind: 'game',
+    no: 7, emoji: '📖', title: '성경구절 빈칸 채우기', kind: 'game',
     short: '성탄 말씀의 빈칸 단어 쓰기 (3문제)',
     guide: [
       '성탄과 관련된 성경구절 3개가 나옵니다. 빈칸에 들어갈 단어를 직접 써 주세요.',
       '띄어쓰기는 상관없어요. 세 문제를 모두 맞혀야 통과입니다.',
-      '틀리면 잠시 뒤 다른 문제로 다시 도전할 수 있어요.',
+      '틀리면 다시 도전할 수 있고, 그때는 다른 문제가 나와요.',
     ],
     rule: () => '3문제 모두 정답',
   },
   {
-    no: 9, emoji: '🛷', title: '썰매 레이스', kind: 'game',
-    short: '3명이 함께 달려서 2등 안에 들어오기',
+    no: 8, emoji: '🛷', title: '썰매 레이스', kind: 'game',
+    short: '4명이 함께 달려서 2등 안에 들어오기',
     guide: [
-      '◀ ▶로 썰매를 몰아 3대 중 2등 안에 들어오세요! ⚡ 가속 구간 · 점프대를 지나면 빨라져요.',
+      '◀ ▶로 썰매를 몰아 4대 중 2등 안에 들어오세요! ⚡ 가속 구간 · 점프대를 지나면 빨라져요.',
+      '🌲 장애물이나 양옆 숲(좌우 경계)에 닿으면 속도가 줄어요.',
     ],
-    rule: () => '3대 중 2등 안에 들어오면 통과',
+    rule: () => '4대 중 2등 안에 들어오면 통과',
   },
 ]
 
@@ -125,8 +116,6 @@ export const STAGE_COUNT = STAGES.length
 // ── 휴대폰 게임 난이도 (관리자 화면에서 바꿈) ─────────────────────────────
 export interface XmasGameConfig {
   cardSeconds: number
-  crossSeconds: number
-  crossTarget: number
   /** 마굿간 위의 별 성공 칸의 너비 (트랙 전체의 %) */
   starZonePct: number
   /** 별 속도 배수 (1 = 한 번 왕복에 약 2초) */
@@ -138,8 +127,8 @@ export interface XmasGameConfig {
 }
 
 export const DEFAULT_GAME_CONFIG: XmasGameConfig = {
-  cardSeconds: 30, crossSeconds: 30, crossTarget: 15, starZonePct: 8, starSpeed: 1.3,
-  starRounds: 3, retrySeconds: 60,
+  cardSeconds: 30, starZonePct: 8, starSpeed: 1.3,
+  starRounds: 3, retrySeconds: 0,
 }
 
 export function normalizeConfig(raw: unknown): XmasGameConfig {
@@ -149,7 +138,7 @@ export function normalizeConfig(raw: unknown): XmasGameConfig {
     return Number.isFinite(v) && (v > 0 || (k === 'retrySeconds' && v === 0)) && r[k] !== null && r[k] !== '' ? v : DEFAULT_GAME_CONFIG[k]
   }
   return {
-    cardSeconds: num('cardSeconds'), crossSeconds: num('crossSeconds'), crossTarget: num('crossTarget'),
+    cardSeconds: num('cardSeconds'),
     starZonePct: num('starZonePct'), starSpeed: num('starSpeed'),
     starRounds: Math.round(num('starRounds')), retrySeconds: num('retrySeconds'),
   }

@@ -40,8 +40,7 @@ export function CardFace({ id }: { id: string }) {
   )
 }
 
-/** 스테이지 아이콘 (십자가 스테이지는 직접 그린 십자가) */
-export function StageIcon({ no, emoji, className = '' }: { no: number; emoji: string; className?: string }) {
-  if (no === 6) return <CrossIcon className={`h-[1.1em] w-[0.8em] ${className}`} />
+/** 스테이지 아이콘 */
+export function StageIcon({ emoji, className = '' }: { no?: number; emoji: string; className?: string }) {
   return <span className={className}>{emoji}</span>
 }

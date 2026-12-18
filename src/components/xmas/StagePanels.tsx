@@ -13,7 +13,6 @@ import {
 import AppGuide from './AppGuide'
 
 const CardMatch = dynamic(() => import('./games/CardMatch'))
-const CrossCatch = dynamic(() => import('./games/CrossCatch'))
 const StarStop = dynamic(() => import('./games/StarStop'))
 const VerseFill = dynamic(() => import('./games/VerseFill'))
 const SledRace = dynamic(() => import('./games/SledRace'))
@@ -411,10 +410,9 @@ export function GameStagePanel({ stage, status, state, onChanged, onBack, onPlay
     return (
       <div className="relative">
         {stage.no === 5 && <CardMatch key={round} seconds={c.cardSeconds} onEnd={end} />}
-        {stage.no === 6 && <CrossCatch key={round} seconds={c.crossSeconds} target={c.crossTarget} onEnd={end} />}
-        {stage.no === 7 && <StarStop key={round} zonePct={c.starZonePct} speed={c.starSpeed} rounds={c.starRounds} onEnd={end} />}
-        {stage.no === 8 && <VerseFill key={round} onEnd={end} />}
-        {stage.no === 9 && <SledRace key={round} onEnd={end} />}
+        {stage.no === 6 && <StarStop key={round} zonePct={c.starZonePct} speed={c.starSpeed} rounds={c.starRounds} onEnd={end} />}
+        {stage.no === 7 && <VerseFill key={round} onEnd={end} />}
+        {stage.no === 8 && <SledRace key={round} onEnd={end} />}
         {phase === 'saving' && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-2xl">
             <span className="text-sm font-bold text-white">기록 중...</span>
