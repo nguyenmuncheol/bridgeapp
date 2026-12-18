@@ -301,7 +301,8 @@ export default function SledRace({ onEnd }: {
           const dx = Math.abs(trackX(o.xn) - px)
           const dy = Math.abs(oy - py)
           if (o.kind === 'boost') {
-            if (p.air <= 0 && dx < U * 0.75 && dy < U * 0.85) {
+            // 파란 판에 썰매가 조금이라도 걸치면 가속 (그림과 판정을 맞춤)
+            if (p.air <= 0 && dx < U * 1.05 && dy < U * 1.2) {
               o.taken = true
               p.boost = BOOST_TIME
               p.boostMul = BOOST_MUL
@@ -883,6 +884,7 @@ export default function SledRace({ onEnd }: {
           <div className="absolute inset-0 flex items-center justify-center bg-slate-900/45 p-5 animate-fade-in">
             <div className="w-full max-w-xs rounded-3xl bg-white/95 p-5 text-center shadow-2xl space-y-3">
               <p className="text-base font-black text-red-800">🛷 함께 달릴 썰매를 모으는 중</p>
+              <p className="text-3xs text-gray-400">썰매 레이스 v3</p>
               {error ? (
                 <p className="text-sm text-rose-600">{error}</p>
               ) : !match ? (

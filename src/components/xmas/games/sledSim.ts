@@ -89,7 +89,7 @@ export function buildCourse(seed: number): CourseObj[] {
 const UX = 1 / 8.1
 const UD = 0.12
 export const HIT = {
-  boost: { x: UX * 0.75, d: UD * 0.85 },
+  boost: { x: UX * 1.05, d: UD * 1.2 },
   ramp: { x: UX * 0.8, d: UD * 0.45 },
   tree: { x: UX * 0.7, d: UD * 0.6 },
   snowman: { x: UX * 0.68, d: UD * 0.58 },
