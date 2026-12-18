@@ -221,14 +221,22 @@ export default function XmasAdmin({ onChanged }: { onChanged: () => void }) {
               ['starZonePct', '⭐ 별 성공칸 너비(%) · 작을수록 어려움'],
               ['starSpeed', '⭐ 별 속도(1=보통)'],
               ['starRounds', '⭐ 별 연속 성공 횟수'],
+              ['sledBotSeconds', '🛷 컴퓨터 썰매(초) · 클수록 쉬움'],
             ] as const).map(([k, label]) => (
               <div key={k} className="space-y-0.5">
                 <label htmlFor={`${formId}-${k}`} className="text-3xs font-bold text-gray-500">{label}</label>
-                <input id={`${formId}-${k}`} type="number" step={k === 'starSpeed' ? 0.1 : 1} min={k === 'starSpeed' ? 0.3 : 1}
+                <input id={`${formId}-${k}`} type="number"
+                  step={k === 'starSpeed' ? 0.1 : k === 'sledBotSeconds' ? 0.5 : 1}
+                  min={k === 'starSpeed' ? 0.3 : k === 'sledBotSeconds' ? 15 : 1}
+                  max={k === 'sledBotSeconds' ? 30 : undefined}
                   value={settings.config[k]} onChange={e => setCfg(k, e.target.value)} className={inputCls} />
               </div>
             ))}
           </div>
+          <p className="text-3xs text-gray-500 leading-relaxed">
+            🛷 썰매 속도 = 가장 빠른 🦌 루돌프가 결승점에 닿는 초 (기본 21, 눈사람·산타는 1.5초씩 더 느림).
+            사람은 가속 없이 약 23초 · 가속 절반쯤 약 20초 · 대부분 타면 약 18초. 다음 판부터 바로 적용돼요.
+          </p>
         </div>
 
         <button type="button" onClick={save} disabled={saving} className="w-full py-3.5 rounded-xl bg-red-700 text-white text-sm font-black disabled:opacity-50">

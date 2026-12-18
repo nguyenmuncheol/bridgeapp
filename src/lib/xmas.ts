@@ -102,12 +102,12 @@ export const STAGES: StageDef[] = [
   },
   {
     no: 8, emoji: '🛷', title: '썰매 레이스', kind: 'game',
-    short: '4명이 함께 달려서 1등 하기',
+    short: '4명이 함께 달려서 1등 하기 (혼자면 2등까지)',
     guide: [
-      '◀ ▶로 썰매를 몰아 4대 중 1등으로 들어오세요! ⚡ 가속 구간 · 점프대를 지나면 빨라져요.',
+      '◀ ▶로 썰매를 몰아 4대 중 1등으로 들어오세요! (혼자 참가하면 2등까지 통과) ⚡ 가속 구간 · 점프대를 지나면 빨라져요.',
       '🌲 장애물이나 양옆 숲(좌우 경계)에 닿으면 속도가 줄어요.',
     ],
-    rule: () => '4대 중 1등으로 들어오면 통과',
+    rule: () => '4대 중 1등 통과 · 혼자 참가(나머지가 모두 컴퓨터 썰매)면 2등까지 통과',
   },
 ]
 
@@ -124,11 +124,13 @@ export interface XmasGameConfig {
   starRounds: number
   /** 휴대폰 게임 실패 뒤 다시 도전까지 기다리는 초 */
   retrySeconds: number
+  /** 썰매 레이스: 가장 빠른 컴퓨터 썰매(루돌프)가 결승점에 닿는 초 (클수록 느림 = 쉬움) */
+  sledBotSeconds: number
 }
 
 export const DEFAULT_GAME_CONFIG: XmasGameConfig = {
   cardSeconds: 30, starZonePct: 8, starSpeed: 1.3,
-  starRounds: 3, retrySeconds: 0,
+  starRounds: 3, retrySeconds: 0, sledBotSeconds: 21,
 }
 
 export function normalizeConfig(raw: unknown): XmasGameConfig {
@@ -140,7 +142,7 @@ export function normalizeConfig(raw: unknown): XmasGameConfig {
   return {
     cardSeconds: num('cardSeconds'),
     starZonePct: num('starZonePct'), starSpeed: num('starSpeed'),
-    starRounds: Math.round(num('starRounds')), retrySeconds: num('retrySeconds'),
+    starRounds: Math.round(num('starRounds')), retrySeconds: num('retrySeconds'), sledBotSeconds: num('sledBotSeconds'),
   }
 }
 

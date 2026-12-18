@@ -11,7 +11,7 @@ import {
 } from './sledSim'
 
 /**
- * 8. 썰매 레이스 — 4대가 동시에 달려서 1등으로 들어오면 통과.
+ * 8. 썰매 레이스 — 4대가 동시에 달려서 1등으로 들어오면 통과 (혼자 참가하면 2등까지).
  *
  * · 대기실: 서버(xmas_sled_join)가 같은 때 들어온 사람을 한 경주로 묶습니다.
  *   4명이 모이면 바로, 30초가 지나도 덜 모이면 빈자리를 🦌 루돌프 · ⛄ 눈사람 · 🎅 산타 썰매가 채우고 출발.
@@ -849,15 +849,17 @@ export default function SledRace({ onEnd }: {
   match?.players.forEach((pl, i) => slots.push({ name: pl.name, color: COATS[i % COATS.length], me: pl.id === match.me }))
   match?.bots.forEach((b, i) => slots.push({ name: `${BOT_ICON[b.name] ?? ''} ${b.name}`, color: BOT_COATS[i % BOT_COATS.length] }))
   const medal = ['🥇', '🥈', '🥉']
+  // 혼자 참가(나머지가 모두 컴퓨터 썰매)면 2등까지 통과
+  const need = started && match?.players.length === 1 ? 2 : 1
 
   return (
     <div className="space-y-2 select-none">
       {/* 위 상태줄: 지금 순위 · 시간 */}
       <div className="flex items-center justify-between gap-2 px-1">
-        <span className={`px-3 py-0.5 rounded-full text-base font-black ${started && hud.place <= 1 ? 'bg-amber-300 text-red-950' : 'bg-white/15 text-white'}`}>
+        <span className={`px-3 py-0.5 rounded-full text-base font-black ${started && hud.place <= need ? 'bg-amber-300 text-red-950' : 'bg-white/15 text-white'}`}>
           {started ? `${medal[hud.place - 1] ?? ''} ${hud.place}등 / 4` : '🛷 대기 중'}
         </span>
-        <span className="text-xs font-bold text-white/80">1등 하면 통과!</span>
+        <span className="text-xs font-bold text-white/80">{need === 2 ? '2등 안에 들면 통과!' : '1등 하면 통과!'}</span>
         <span className="text-base font-black tabular-nums text-amber-200">⏱ {hud.time.toFixed(1)}초</span>
       </div>
       {/* 결승점까지 진행: 썰매마다 색 점 */}
@@ -884,7 +886,7 @@ export default function SledRace({ onEnd }: {
           <div className="absolute inset-0 flex items-center justify-center bg-slate-900/45 p-5 animate-fade-in">
             <div className="w-full max-w-xs rounded-3xl bg-white/95 p-5 text-center shadow-2xl space-y-3">
               <p className="text-base font-black text-red-800">🛷 함께 달릴 썰매를 모으는 중</p>
-              <p className="text-3xs text-gray-400">썰매 레이스 v5</p>
+              <p className="text-3xs text-gray-400">썰매 레이스 v6</p>
               {error ? (
                 <p className="text-sm text-rose-600">{error}</p>
               ) : !match ? (
