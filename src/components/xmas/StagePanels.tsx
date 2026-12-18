@@ -359,7 +359,8 @@ export function GameStagePanel({ stage, status, state, onChanged, onBack, onPlay
   const [result, setResult] = useState<{ passed: boolean; note?: string } | null>(null)
   const [msg, setMsg] = useState('')
   const [round, setRound] = useState(0)
-  const retrySeconds = state.config.retrySeconds
+  // 재도전 대기는 5·6번 게임에만 적용 (7·8번은 바로 다시 도전)
+  const retrySeconds = stage.no <= 6 ? state.config.retrySeconds : 0
   // 실패한 뒤 다시 도전할 수 있는 시각 (서버가 최종 판정, 화면은 안내용)
   const [retryUntil, setRetryUntil] = useState<string | null>(() => {
     if (status === 'pass') return null
