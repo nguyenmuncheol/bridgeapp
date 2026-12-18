@@ -111,16 +111,16 @@ export const STAGES: StageDef[] = [
     rule: () => '3문제 모두 정답',
   },
   {
-    no: 9, emoji: '🛷', title: '썰매 타고 별 모으기', kind: 'game',
-    short: '눈썰매로 장애물을 피하며 별 모으기',
+    no: 9, emoji: '🛷', title: '썰매 레이스', kind: 'game',
+    short: '제한 시간 안에 결승점까지! 가속 구간을 노려라',
     guide: [
       '화면 아래 ◀ ▶ 버튼을 누르고 있으면 썰매가 그쪽으로 움직여요.',
-      '⭐ 별을 모으세요. 🌲 나무 · ⛄ 눈사람 · 얼음 바위에 부딪히면 ❤️가 하나 줄어요.',
-      '⚡ 파란 가속 구간을 지나면 썰매가 확 빨라져요!',
-      '나무 점프대를 밟으면 날아올라 장애물을 넘고, 공중의 별도 먹을 수 있어요.',
-      '❤️ 3개를 모두 잃기 전에 별을 다 모으면 통과!',
+      '⚡ 파란 가속 구간을 지나면 썰매가 확 빨라져요. 가속 없이는 시간 안에 결승점에 닿을 수 없어요!',
+      '🌲 나무 · ⛄ 눈사람 · 얼음 바위, 그리고 양옆 숲에 부딪히면 ❤️가 하나 줄고 가속도 끊겨요.',
+      '나무 점프대를 밟으면 날아올라 장애물을 넘을 수 있어요.',
+      '❤️ 3개를 모두 잃기 전에, 제한 시간 안에 🏁 결승점을 지나면 통과!',
     ],
-    rule: c => `별 ${c.sledStars}개 모으기 (3번 부딪히면 실패)`,
+    rule: c => `${c.sledSeconds}초 안에 결승점 도착 (가속 ${c.sledBoosts}번 이상 필요 · 3번 부딪히면 실패)`,
   },
 ]
 
@@ -139,13 +139,15 @@ export interface XmasGameConfig {
   starRounds: number
   /** 휴대폰 게임 실패 뒤 다시 도전까지 기다리는 초 */
   retrySeconds: number
-  /** 썰매 게임에서 모아야 하는 별 개수 */
-  sledStars: number
+  /** 썰매 레이스 제한 시간(초) */
+  sledSeconds: number
+  /** 썰매 레이스: 시간 안에 닿으려면 지나야 하는 가속 구간 수 */
+  sledBoosts: number
 }
 
 export const DEFAULT_GAME_CONFIG: XmasGameConfig = {
   cardSeconds: 30, crossSeconds: 30, crossTarget: 15, starZonePct: 8, starSpeed: 1.3,
-  starRounds: 3, retrySeconds: 60, sledStars: 10,
+  starRounds: 3, retrySeconds: 60, sledSeconds: 20, sledBoosts: 3,
 }
 
 export function normalizeConfig(raw: unknown): XmasGameConfig {
@@ -158,7 +160,7 @@ export function normalizeConfig(raw: unknown): XmasGameConfig {
     cardSeconds: num('cardSeconds'), crossSeconds: num('crossSeconds'), crossTarget: num('crossTarget'),
     starZonePct: num('starZonePct'), starSpeed: num('starSpeed'),
     starRounds: Math.round(num('starRounds')), retrySeconds: num('retrySeconds'),
-    sledStars: Math.round(num('sledStars')),
+    sledSeconds: num('sledSeconds'), sledBoosts: Math.round(num('sledBoosts')),
   }
 }
 

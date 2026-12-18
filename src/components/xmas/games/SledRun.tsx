@@ -4,32 +4,62 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Heart } from 'lucide-react'
 
 /**
- * 9. 썰매 타고 별 모으기 — ◀ ▶ 버튼으로 썰매를 움직여 별을 target 개 모으면 통과.
- * 나무·눈사람·얼음 바위에 부딪히면 ❤️ 하나를 잃고, 3개를 모두 잃으면 실패.
- * ⚡ 가속 구간: 잠깐 확 빨라짐 · 🪵 점프대: 날아올라 장애물을 넘고 공중의 별도 먹을 수 있음.
+ * 9. 썰매 레이스 — ◀ ▶ 버튼으로 썰매를 움직여 seconds 초 안에 결승점에 들어오면 통과.
+ * 결승점까지의 거리는 ⚡ 가속 구간을 boosts 번 지나야 시간 안에 닿도록 계산합니다.
+ * 나무·눈사람·얼음 바위나 양옆 숲(경계)에 부딪히면 ❤️ 하나를 잃고, 3개를 모두 잃으면 실패.
+ * 🪵 점프대: 날아올라 장애물을 넘음.
  *
  * 그림은 모두 캔버스에 직접 그립니다(기기마다 다른 이모지 모양에 기대지 않도록).
  * 화면 좌표: 썰매는 화면 아래쪽에 있고, 길(물체)이 위에서 아래로 흘러내려 옵니다.
  */
 
-type Kind = 'tree' | 'snowman' | 'rock' | 'star' | 'boost' | 'ramp' | 'decor'
+type Kind = 'tree' | 'snowman' | 'rock' | 'boost' | 'ramp' | 'decor'
 interface Obj { id: number; kind: Kind; x: number; y: number; seed: number; taken?: boolean }
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string }
-interface Hud { stars: number; lives: number; boost: boolean; count: string | null; air: boolean }
+interface Hud { lives: number; boost: boolean; count: string | null; air: boolean; left: number; progress: number; boosts: number }
 
 const LIVES = 3
 const LANES = 5
 const AIR_TIME = 0.85   // 점프대에서 날아 있는 시간(초)
-const BOOST_TIME = 1.7  // 가속 지속 시간(초)
+const BOOST_TIME = 2.0  // 가속 지속 시간(초)
+const BOOST_MUL = 2.2   // 가속 중 속도 배수
 
-export default function SledRun({ target, onEnd }: {
-  target: number; onEnd: (passed: boolean, note?: string) => void
+/** 속도 배수가 목표로 따라가는 빠르기 (게임과 거리 계산이 같은 식을 씁니다) */
+function easeMul(mul: number, target: number, boosting: boolean, dt: number) {
+  return mul + (target - mul) * Math.min(1, dt * (boosting ? 6 : 3))
+}
+
+/**
+ * 결승점까지의 거리(기본 속도로 달린 '초' 단위).
+ * 출발 가속에 잃는 시간을 빼고, 가속 한 번이 벌어 주는 거리 × (필요 횟수 - 0.5) 를 더합니다.
+ * → 필요 횟수보다 한 번 적게 가속하면 시간 안에 못 닿고, 딱 맞게 하면 0.5번 몫(1초 남짓)의 여유가 생김.
+ */
+function courseLength(seconds: number, boosts: number) {
+  const run = (withBoost: boolean) => {
+    const dt = 1 / 120
+    let mul = 0, boostT = 0, used = false, dist = 0
+    for (let t = 0; t < 12; t += dt) {
+      if (withBoost && !used && t >= 1) { boostT = BOOST_TIME; used = true }
+      mul = easeMul(mul, boostT > 0 ? BOOST_MUL : 1, boostT > 0, dt)
+      dist += mul * dt
+      boostT = Math.max(0, boostT - dt)
+    }
+    return dist
+  }
+  const plain = run(false)
+  const perBoost = run(true) - plain
+  const startLoss = 12 - plain
+  return seconds - startLoss + perBoost * (boosts - 0.5)
+}
+
+export default function SledRun({ seconds, boosts, onEnd }: {
+  seconds: number; boosts: number; onEnd: (passed: boolean, note?: string) => void
 }) {
   const boxRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const dirRef = useRef({ left: false, right: false })
   const onEndRef = useRef(onEnd)
-  const [hud, setHud] = useState<Hud>({ stars: 0, lives: LIVES, boost: false, count: '3', air: false })
+  const [hud, setHud] = useState<Hud>({ lives: LIVES, boost: false, count: '3', air: false, left: seconds, progress: 0, boosts: 0 })
   const [pressed, setPressed] = useState<{ left: boolean; right: boolean }>({ left: false, right: false })
   const [result, setResult] = useState<null | 'clear' | 'over'>(null)
 
@@ -72,7 +102,10 @@ export default function SledRun({ target, onEnd }: {
     let nextId = 1
 
     const p = { x: W / 2, vx: 0, tilt: 0, air: 0, invuln: 0, stun: 0, boost: 0, speedMul: 0 }
-    let stars = 0
+    const COURSE = courseLength(seconds, boosts)   // 결승점까지 (기본 속도 '초')
+    let traveled = 0          // 지금까지 간 거리 (같은 단위)
+    let boostsTaken = 0
+    let nextBoostAt = 1.3     // 다음 가속 구간이 나타날 거리
     let lives = LIVES
     let elapsed = 0          // 출발 뒤 흐른 시간
     let countdown = 2.4      // 3·2·1·출발
@@ -86,6 +119,7 @@ export default function SledRun({ target, onEnd }: {
     let ended = false
     let endTimer = -1
     let passedFlag = false
+    let failNote = ''
     let lastHud = ''
 
     const pushHud = (h: Hud) => {
@@ -123,43 +157,44 @@ export default function SledRun({ target, onEnd }: {
     /** 한 줄(행) 만들기. 돌려주는 값은 이 줄이 차지하는 추가 길이 */
     function spawnRow(): number {
       const U = u()
-      const d = Math.min(1, elapsed / 50)
+      const d = Math.min(1, elapsed / seconds)
       const L = shuffledLanes()
       const y0 = -U * 1.2
       const r = Math.random()
-      if (r < 0.48) {
-        // 장애물 1~3개, 가끔 별
-        const n = 1 + (Math.random() < 0.45 + d * 0.3 ? 1 : 0) + (Math.random() < d * 0.35 ? 1 : 0)
+      if (r < 0.55) {
+        // 장애물 1~3개
+        const n = 1 + (Math.random() < 0.5 + d * 0.3 ? 1 : 0) + (Math.random() < 0.15 + d * 0.3 ? 1 : 0)
         for (let i = 0; i < n; i++) add(obstacleKind(), laneX(L[i]), y0 - Math.random() * U * 0.8)
-        if (Math.random() < 0.22) add('star', laneX(L[n]), y0)
         return 0
       }
-      if (r < 0.6) {
-        // 별 하나 + 바로 옆 장애물
-        add('star', laneX(L[0]), y0)
-        if (Math.random() < 0.7) add(obstacleKind(), laneX(L[0] < LANES - 1 ? L[0] + 1 : L[0] - 1), y0 - U * 0.6)
-        return 0
+      if (r < 0.7) {
+        // 엇갈린 장애물 두 개 (지그재그)
+        add(obstacleKind(), laneX(L[0]), y0)
+        add(obstacleKind(), laneX(L[0] < LANES - 1 ? L[0] + 1 : L[0] - 1), y0 - U * 1.6)
+        return U * 1.6
       }
-      if (r < 0.75) {
-        // ⚡ 가속 구간 → 그 뒤에 별 하나 (빨라진 채로 먹어야 함)
-        add('boost', laneX(L[0]), y0)
-        add('star', laneX(L[1]), y0 - U * 3.2)
-        if (Math.random() < 0.6) add(obstacleKind(), laneX(L[2]), y0 - U * 2.2)
-        return U * 3.2
-      }
-      if (r < 0.88) {
-        // 🪵 점프대 → 바로 뒤 장애물과 그 위 공중의 별
+      if (r < 0.85) {
+        // 🪵 점프대 → 바로 뒤 장애물 (날아서 넘기)
         add('ramp', laneX(L[0]), y0)
         add(obstacleKind(), laneX(L[0]), y0 - U * 2.0)
-        add('star', laneX(L[0]), y0 - U * 3.0)
-        if (Math.random() < 0.5) add(obstacleKind(), laneX(L[1]), y0 - U * 1.2)
-        return U * 3.0
+        if (Math.random() < 0.6) add(obstacleKind(), laneX(L[1]), y0 - U * 1.2)
+        return U * 2.0
       }
-      // 장애물 벽, 한 칸만 비어 있고 그 칸에 별
+      // 장애물 벽, 한 칸만 비어 있음
       const gap = L[0]
       for (let i = 0; i < LANES; i++) if (i !== gap && Math.random() < 0.85) add(obstacleKind(), laneX(i), y0)
-      add('star', laneX(gap), y0)
       return U * 0.6
+    }
+
+    /** ⚡ 가속 구간: 막 생긴 장애물과 겹치지 않는 칸에 놓습니다 */
+    function spawnBoost() {
+      const U = u()
+      const y0 = -U * 1.4
+      const free = shuffledLanes().find(l => !objs.some(o =>
+        o.kind !== 'decor' && o.y < U * 1.5 && Math.abs(o.x - laneX(l)) < U * 1.1))
+      const lane = free ?? shuffledLanes()[0]
+      objs = objs.filter(o => !(o.kind !== 'decor' && o.y < U * 1.5 && Math.abs(o.x - laneX(lane)) < U * 1.1))
+      objs.push({ id: nextId++, kind: 'boost', x: laneX(lane), y: y0, seed: Math.random() })
     }
 
     const burst = (x: number, y: number, n: number, colors: string[], spread: number, up = 0) => {
@@ -171,12 +206,25 @@ export default function SledRun({ target, onEnd }: {
       }
     }
 
-    const finish = (passed: boolean) => {
+    const finish = (passed: boolean, note = '') => {
       if (ended) return
       ended = true
       passedFlag = passed
+      failNote = note
       endTimer = passed ? 1.3 : 1.1
       setResult(passed ? 'clear' : 'over')
+    }
+
+    /** 부딪힘: ❤️ 하나 잃고 잠깐 느려지며, 가속도 끊깁니다 */
+    function damage(x: number, y: number, what: string) {
+      lives -= 1
+      p.invuln = 1.5
+      p.stun = 0.55
+      p.boost = 0
+      shake = 0.35
+      flash = 1
+      burst(x, y, 22, ['#ffffff', '#e2e8f0', '#bfdbfe'], u() * 5, u() * 0.5)
+      if (lives <= 0) finish(false, `${what} ${LIVES}번 부딪혔어요`)
     }
 
     // ── 한 프레임 ──
@@ -195,7 +243,7 @@ export default function SledRun({ target, onEnd }: {
         endTimer -= dt
         if (endTimer < 0) {
           endTimer = -2
-          onEndRef.current(passedFlag, passedFlag ? undefined : `장애물에 ${LIVES}번 부딪혔어요`)
+          onEndRef.current(passedFlag, passedFlag ? undefined : failNote)
         }
       }
 
@@ -207,12 +255,19 @@ export default function SledRun({ target, onEnd }: {
       }
       const running = countdown <= 0 && !ended
 
-      // 속도: 기본(점점 빨라짐) × 가속/충돌 배율
-      const base = H * (0.42 + Math.min(1, elapsed / 60) * 0.18)
-      const targetMul = !running ? 0 : p.stun > 0 ? 0.35 : p.boost > 0 ? 1.95 : 1
-      p.speedMul += (targetMul - p.speedMul) * Math.min(1, dt * (p.boost > 0 ? 6 : 3))
+      // 제한 시간
+      if (running && elapsed >= seconds) finish(false, `${seconds}초 안에 결승점에 들어오지 못했어요`)
+
+      // 속도: 기본 속도 × 가속/충돌 배율 (거리 계산과 같은 식)
+      const base = H * 0.5
+      const targetMul = !running ? 0 : p.stun > 0 ? 0.35 : p.boost > 0 ? BOOST_MUL : 1
+      p.speedMul = easeMul(p.speedMul, targetMul, p.boost > 0, dt)
       const v = base * p.speedMul
       scroll += v * dt
+      if (running) {
+        traveled += p.speedMul * dt
+        if (traveled >= COURSE) finish(true)
+      }
 
       // 좌우 조작 (누르는 동안 그쪽으로, 놓으면 부드럽게 멈춤)
       const dir = (dirRef.current.right ? 1 : 0) - (dirRef.current.left ? 1 : 0)
@@ -222,8 +277,17 @@ export default function SledRun({ target, onEnd }: {
       p.x += p.vx * dt
       const minX = margin() + pr * 0.6
       const maxX = W - margin() - pr * 0.6
-      if (p.x < minX) { p.x = minX; p.vx = 0 }
-      if (p.x > maxX) { p.x = maxX; p.vx = 0 }
+      // 양옆 숲(경계)에 닿으면 ❤️ 하나 잃고 튕겨 나옴
+      if (p.x < minX || p.x > maxX) {
+        const side = p.x < minX ? -1 : 1
+        p.x = side < 0 ? minX : maxX
+        if (running && p.invuln <= 0 && p.air <= 0) {
+          damage(p.x + side * pr, py, '숲에')
+          p.vx = -side * maxVx * 0.7
+        } else {
+          p.vx = 0
+        }
+      }
       p.tilt += ((p.vx / maxVx) * 0.38 - p.tilt) * Math.min(1, dt * 10)
 
       p.air = Math.max(0, p.air - dt)
@@ -233,15 +297,19 @@ export default function SledRun({ target, onEnd }: {
       shake = Math.max(0, shake - dt)
       flash = Math.max(0, flash - dt * 2.5)
 
-      // 새 줄 · 숲 나무
-      if (running) {
+      // 새 줄 · 가속 구간 · 숲 나무 (결승점 가까이에는 새로 놓지 않음)
+      if (running && traveled > nextBoostAt && traveled < COURSE - 1.5) {
+        spawnBoost()
+        nextBoostAt = traveled + 3.4 + Math.random() * 1.2
+      }
+      if (running && traveled < COURSE - 1.2) {
         rowAcc += v * dt
         if (firstRow) { firstRow = false; nextRowGap = U * 3 }
         if (rowAcc >= nextRowGap) {
           rowAcc = 0
-          const d = Math.min(1, elapsed / 50)
+          const d = Math.min(1, elapsed / seconds)
           const extra = spawnRow()
-          nextRowGap = U * (5.6 - d * 1.4 + Math.random() * 1.8) + extra
+          nextRowGap = U * (4.6 - d * 1.2 + Math.random() * 1.6) + extra
         }
       }
       decorAcc += v * dt
@@ -254,17 +322,14 @@ export default function SledRun({ target, onEnd }: {
           if (o.taken || o.kind === 'decor') continue
           const dx = Math.abs(o.x - p.x)
           const dy = Math.abs(o.y - py)
-          if (o.kind === 'star') {
-            if (dx < U * 0.78 && dy < U * 0.78) {
-              o.taken = true
-              stars += 1
-              burst(o.x, o.y, 16, ['#fde68a', '#fbbf24', '#ffffff'], U * 4, U)
-              if (stars >= target) finish(true)
-            }
-          } else if (o.kind === 'boost') {
+          if (o.kind === 'boost') {
             if (p.air <= 0 && dx < U * 0.75 && dy < U * 0.85) {
-              if (p.boost <= 0) burst(p.x, py, 12, ['#7dd3fc', '#e0f2fe'], U * 3)
-              p.boost = BOOST_TIME
+              if (!o.taken) {
+                o.taken = true
+                boostsTaken += 1
+                p.boost = BOOST_TIME
+                burst(p.x, py, 14, ['#7dd3fc', '#e0f2fe'], U * 3)
+              }
             }
           } else if (o.kind === 'ramp') {
             if (p.air <= 0 && dx < U * 0.8 && dy < U * 0.45) {
@@ -276,19 +341,12 @@ export default function SledRun({ target, onEnd }: {
             const hit = o.kind === 'tree' ? U * 0.7 : o.kind === 'snowman' ? U * 0.68 : U * 0.64
             if (dx < hit && dy < hit * 0.85) {
               o.taken = true
-              lives -= 1
-              p.invuln = 1.5
-              p.stun = 0.55
-              p.boost = 0
-              shake = 0.35
-              flash = 1
-              burst(o.x, o.y, 22, ['#ffffff', '#e2e8f0', '#bfdbfe'], U * 5, U * 0.5)
-              if (lives <= 0) finish(false)
+              damage(o.x, o.y, '장애물에')
             }
           }
         }
       }
-      objs = objs.filter(o => o.y < H + U * 2 && !(o.taken && o.kind === 'star'))
+      objs = objs.filter(o => o.y < H + U * 2)
 
       // 썰매 자국
       if (running || ended) {
@@ -313,7 +371,10 @@ export default function SledRun({ target, onEnd }: {
       draw(U, py0, v, now)
 
       pushHud({
-        stars, lives, boost: p.boost > 0 && running, air: p.air > 0 && running,
+        lives, boost: p.boost > 0 && running, air: p.air > 0 && running,
+        left: Math.max(0, Math.ceil((seconds - elapsed) * 10) / 10),
+        progress: Math.min(100, Math.round((traveled / COURSE) * 100)),
+        boosts: boostsTaken,
         count: countdown > 0 ? String(Math.ceil(countdown / 0.8)) : countdown > -0.6 ? '출발!' : null,
       })
       if (countdown <= 0 && countdown > -0.6) countdown -= dt
@@ -388,6 +449,10 @@ export default function SledRun({ target, onEnd }: {
         else if (o.kind === 'ramp') drawRamp(c, o.x, o.y, U)
       }
 
+      // 결승선
+      const fy = py - (COURSE - traveled) * H * 0.5
+      if (fy > -U * 3 && fy < H + U) drawFinish(c, fy, U)
+
       // 세워진 것들은 아래쪽(가까운 것)이 앞에 오도록
       const stand = objs.filter(o => o.kind !== 'boost' && o.kind !== 'ramp').sort((a, b) => a.y - b.y)
       let playerDrawn = false
@@ -397,7 +462,6 @@ export default function SledRun({ target, onEnd }: {
         else if (o.kind === 'decor') drawTree(c, o.x, o.y, U * (0.55 + o.seed * 0.25), o.seed, false)
         else if (o.kind === 'snowman') drawSnowman(c, o.x, o.y, U * 0.78, o.seed)
         else if (o.kind === 'rock') drawRock(c, o.x, o.y, U * 0.68, o.seed)
-        else if (o.kind === 'star') drawStar(c, o.x, o.y, U * 0.5, now, o.seed)
       }
       if (!playerDrawn) drawPlayerAll(c, U, py, now)
 
@@ -627,26 +691,41 @@ export default function SledRun({ target, onEnd }: {
       c.beginPath(); c.moveTo(x + s * 0.1, y - s * 0.1); c.lineTo(x + s * 0.3, y + s * 0.15); c.stroke()
     }
 
-    function drawStar(c: CanvasRenderingContext2D, x: number, y: number, s: number, now: number, seed: number) {
-      const bob = Math.sin(now / 260 + seed * 9) * s * 0.12
-      const glow = c.createRadialGradient(x, y + bob, 0, x, y + bob, s * 1.7)
-      glow.addColorStop(0, 'rgba(253,224,71,0.55)')
-      glow.addColorStop(1, 'rgba(253,224,71,0)')
-      c.fillStyle = glow
-      c.beginPath(); c.arc(x, y + bob, s * 1.7, 0, Math.PI * 2); c.fill()
-      c.save()
-      c.translate(x, y + bob)
-      c.rotate(Math.sin(now / 500 + seed * 5) * 0.25)
-      const g = c.createLinearGradient(0, -s, 0, s)
-      g.addColorStop(0, '#fef08a')
-      g.addColorStop(1, '#f59e0b')
+    function drawFinish(c: CanvasRenderingContext2D, y: number, U: number) {
+      const m = margin()
+      const cell = U * 0.32
+      // 체크무늬 줄
+      for (let row = 0; row < 2; row++) {
+        for (let x = m, k = 0; x < W - m; x += cell, k++) {
+          c.fillStyle = (k + row) % 2 === 0 ? '#111827' : '#ffffff'
+          c.fillRect(x, y - cell + row * cell, Math.min(cell, W - m - x), cell)
+        }
+      }
+      // 기둥
+      for (const x of [m - U * 0.1, W - m + U * 0.1]) {
+        c.fillStyle = 'rgba(30,58,95,0.2)'
+        c.beginPath(); c.ellipse(x + U * 0.1, y + U * 0.15, U * 0.22, U * 0.08, 0, 0, Math.PI * 2); c.fill()
+        for (let i = 0; i < 6; i++) {
+          c.fillStyle = i % 2 === 0 ? '#dc2626' : '#ffffff'
+          c.fillRect(x - U * 0.09, y - U * 2.0 + i * U * 0.34, U * 0.18, U * 0.34)
+        }
+      }
+      // 현수막
+      const bw = W - 2 * m + U * 0.2, bh = U * 0.7
+      const bx = m - U * 0.1, by = y - U * 2.15
+      const g = c.createLinearGradient(0, by, 0, by + bh)
+      g.addColorStop(0, '#16a34a')
+      g.addColorStop(1, '#15803d')
       c.fillStyle = g
-      starPath(c, 0, 0, s, s * 0.45)
-      c.fill()
-      c.strokeStyle = '#ffffff'
-      c.lineWidth = 1.5
+      rr(c, bx, by, bw, bh, U * 0.15); c.fill()
+      c.strokeStyle = '#fde047'
+      c.lineWidth = 2
       c.stroke()
-      c.restore()
+      c.fillStyle = '#ffffff'
+      c.font = `900 ${Math.round(U * 0.42)}px system-ui, sans-serif`
+      c.textAlign = 'center'
+      c.textBaseline = 'middle'
+      c.fillText('🏁 FINISH 🏁', W / 2, by + bh / 2 + 1)
     }
 
     function drawBoost(c: CanvasRenderingContext2D, x: number, y: number, U: number, now: number) {
@@ -756,23 +835,29 @@ export default function SledRun({ target, onEnd }: {
     onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
   })
 
-  const pct = Math.min(100, (hud.stars / target) * 100)
+  const urgent = hud.left <= 5
 
   return (
     <div className="space-y-2 select-none">
-      {/* 위 상태줄: 생명 · 별 */}
-      <div className="flex items-center gap-3 px-1">
+      {/* 위 상태줄: 생명 · 남은 시간 · 가속 횟수 */}
+      <div className="flex items-center justify-between gap-2 px-1">
         <div className="flex items-center gap-0.5" aria-label={`생명 ${hud.lives}개`}>
           {Array.from({ length: LIVES }, (_, i) => (
             <Heart key={i} size={22} className={i < hud.lives ? 'text-rose-400 fill-rose-400' : 'text-white/30'} />
           ))}
         </div>
-        <div className="flex-1">
-          <div className="h-2.5 rounded-full bg-white/15 overflow-hidden">
-            <div className="h-full rounded-full bg-gradient-to-r from-amber-200 to-amber-400 transition-[width] duration-300" style={{ width: `${pct}%` }} />
-          </div>
-        </div>
-        <span className="text-sm font-black text-amber-200 tabular-nums">⭐ {hud.stars} / {target}</span>
+        <span className={`px-2.5 py-0.5 rounded-full text-sm font-black tabular-nums ${hud.boosts >= boosts ? 'bg-sky-400 text-sky-950' : 'bg-white/15 text-sky-200'}`}>
+          ⚡ {hud.boosts} / {boosts}
+        </span>
+        <span className={`text-base font-black tabular-nums ${urgent ? 'text-rose-300 animate-pulse' : 'text-amber-200'}`}>
+          ⏱ {hud.left.toFixed(1)}초
+        </span>
+      </div>
+      {/* 결승점까지 진행 */}
+      <div className="relative h-3 mx-1 rounded-full bg-white/15">
+        <div className="h-full rounded-full bg-gradient-to-r from-sky-300 to-emerald-300 transition-[width] duration-150" style={{ width: `${hud.progress}%` }} />
+        <span className="absolute -top-1.5 text-sm leading-none" style={{ left: `calc(${hud.progress}% - 8px)` }} aria-hidden>🛷</span>
+        <span className="absolute -right-1 -top-1.5 text-sm leading-none" aria-hidden>🏁</span>
       </div>
 
       <div
@@ -801,7 +886,7 @@ export default function SledRun({ target, onEnd }: {
         {result && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/30 animate-fade-in pointer-events-none">
             <span className={`text-2xl font-black drop-shadow ${result === 'clear' ? 'text-amber-200' : 'text-rose-200'}`}>
-              {result === 'clear' ? `✨ 별 ${target}개 완성!` : '💥 앗, 넘어졌어요!'}
+              {result === 'clear' ? '🏁 결승점 통과!' : hud.left <= 0 ? '⏱ 시간 초과!' : '💥 앗, 넘어졌어요!'}
             </span>
           </div>
         )}

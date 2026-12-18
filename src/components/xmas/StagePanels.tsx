@@ -35,8 +35,10 @@ function useLockLeft(lockedUntil: string | null | undefined): number {
   const until = lockedUntil ? Date.parse(lockedUntil) : 0
   useEffect(() => {
     if (!until || until <= Date.now()) return
+    // 바로 한 번 맞추고(화면에 오래된 시각이 남지 않게) 0.5초마다 다시
+    const first = setTimeout(() => setNow(Date.now()), 0)
     const id = setInterval(() => setNow(Date.now()), 500)
-    return () => clearInterval(id)
+    return () => { clearTimeout(first); clearInterval(id) }
   }, [until])
   return until > now ? Math.ceil((until - now) / 1000) : 0
 }
@@ -411,7 +413,7 @@ export function GameStagePanel({ stage, status, state, onChanged, onBack, onPlay
         {stage.no === 6 && <CrossCatch key={round} seconds={c.crossSeconds} target={c.crossTarget} onEnd={end} />}
         {stage.no === 7 && <StarStop key={round} zonePct={c.starZonePct} speed={c.starSpeed} rounds={c.starRounds} onEnd={end} />}
         {stage.no === 8 && <VerseFill key={round} onEnd={end} />}
-        {stage.no === 9 && <SledRun key={round} target={c.sledStars} onEnd={end} />}
+        {stage.no === 9 && <SledRun key={round} seconds={c.sledSeconds} boosts={c.sledBoosts} onEnd={end} />}
         {phase === 'saving' && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-2xl">
             <span className="text-sm font-bold text-white">기록 중...</span>
