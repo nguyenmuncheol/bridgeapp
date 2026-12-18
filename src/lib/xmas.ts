@@ -112,15 +112,11 @@ export const STAGES: StageDef[] = [
   },
   {
     no: 9, emoji: '🛷', title: '썰매 레이스', kind: 'game',
-    short: '제한 시간 안에 결승점까지! 가속 구간을 노려라',
+    short: '3명이 함께 달려서 2등 안에 들어오기',
     guide: [
-      '화면 아래 ◀ ▶ 버튼을 누르고 있으면 썰매가 그쪽으로 움직여요.',
-      '⚡ 파란 가속 구간을 지나면 썰매가 확 빨라져요. 가속 없이는 시간 안에 결승점에 닿을 수 없어요!',
-      '🌲 나무 · ⛄ 눈사람 · 얼음 바위, 그리고 양옆 숲에 부딪히면 ❤️가 하나 줄고 가속도 끊겨요.',
-      '나무 점프대를 밟으면 날아올라 장애물을 넘을 수 있어요.',
-      '❤️ 3개를 모두 잃기 전에, 제한 시간 안에 🏁 결승점을 지나면 통과!',
+      '◀ ▶로 썰매를 몰아 3대 중 2등 안에 들어오세요! ⚡ 가속 구간 · 점프대를 지나면 빨라져요.',
     ],
-    rule: c => `${c.sledSeconds}초 안에 결승점 도착 (가속 ${c.sledBoosts}번 이상 필요 · 3번 부딪히면 실패)`,
+    rule: () => '3대 중 2등 안에 들어오면 통과',
   },
 ]
 
@@ -139,15 +135,11 @@ export interface XmasGameConfig {
   starRounds: number
   /** 휴대폰 게임 실패 뒤 다시 도전까지 기다리는 초 */
   retrySeconds: number
-  /** 썰매 레이스 제한 시간(초) */
-  sledSeconds: number
-  /** 썰매 레이스: 시간 안에 닿으려면 지나야 하는 가속 구간 수 */
-  sledBoosts: number
 }
 
 export const DEFAULT_GAME_CONFIG: XmasGameConfig = {
   cardSeconds: 30, crossSeconds: 30, crossTarget: 15, starZonePct: 8, starSpeed: 1.3,
-  starRounds: 3, retrySeconds: 60, sledSeconds: 20, sledBoosts: 3,
+  starRounds: 3, retrySeconds: 60,
 }
 
 export function normalizeConfig(raw: unknown): XmasGameConfig {
@@ -160,7 +152,6 @@ export function normalizeConfig(raw: unknown): XmasGameConfig {
     cardSeconds: num('cardSeconds'), crossSeconds: num('crossSeconds'), crossTarget: num('crossTarget'),
     starZonePct: num('starZonePct'), starSpeed: num('starSpeed'),
     starRounds: Math.round(num('starRounds')), retrySeconds: num('retrySeconds'),
-    sledSeconds: num('sledSeconds'), sledBoosts: Math.round(num('sledBoosts')),
   }
 }
 
@@ -342,6 +333,34 @@ export function xmasStartGame(stage: number) {
 
 export function xmasFinishGame(stage: number, passed: boolean) {
   return rpc<{ ok: boolean; passed: boolean; reason?: string }>('xmas_finish_game', { p_stage: stage, p_passed: passed, ...tokenArg() })
+}
+
+// ── 9. 썰매 레이스 (3명 동시 경주) ─────────────────────────────────────────
+export interface SledMatch {
+  id: string
+  seed: number
+  deadline: string
+  startsAt: string | null
+  /** 서버 현재 시각 (시계 차이 보정용) */
+  now: string
+  me: string
+  players: { id: string; name: string }[]
+  /** 빈자리를 채우는 컴퓨터 썰매와 결승까지 걸리는 초 */
+  bots: { name: string; time: number }[]
+  finishes: Record<string, string>
+}
+
+export function xmasSledJoin() {
+  return rpc<SledMatch>('xmas_sled_join', tokenArg())
+}
+
+export function xmasSledStatus(matchId: string) {
+  return rpc<SledMatch>('xmas_sled_status', { p_match: matchId, ...tokenArg() })
+}
+
+export function xmasSledFinish(matchId: string) {
+  return rpc<{ ok: boolean; place?: number; passed?: boolean; total?: number; reason?: string }>(
+    'xmas_sled_finish', { p_match: matchId, ...tokenArg() })
 }
 
 export function xmasRanking() {

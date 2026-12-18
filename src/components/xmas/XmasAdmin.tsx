@@ -224,8 +224,6 @@ export default function XmasAdmin({ onChanged }: { onChanged: () => void }) {
               ['starSpeed', '⭐ 별 속도(1=보통)'],
               ['starRounds', '⭐ 별 연속 성공 횟수'],
               ['retrySeconds', '⏳ 게임 실패 후 대기(초)'],
-              ['sledSeconds', '🛷 썰매 제한시간(초)'],
-              ['sledBoosts', '🛷 썰매 필요 가속 횟수'],
             ] as const).map(([k, label]) => (
               <div key={k} className="space-y-0.5">
                 <label htmlFor={`${formId}-${k}`} className="text-3xs font-bold text-gray-500">{label}</label>

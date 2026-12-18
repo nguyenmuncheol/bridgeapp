@@ -16,7 +16,7 @@ const CardMatch = dynamic(() => import('./games/CardMatch'))
 const CrossCatch = dynamic(() => import('./games/CrossCatch'))
 const StarStop = dynamic(() => import('./games/StarStop'))
 const VerseFill = dynamic(() => import('./games/VerseFill'))
-const SledRun = dynamic(() => import('./games/SledRun'))
+const SledRace = dynamic(() => import('./games/SledRace'))
 
 interface PanelProps {
   stage: StageDef
@@ -389,10 +389,11 @@ export function GameStagePanel({ stage, status, state, onChanged, onBack, onPlay
     }
   }
 
-  const end = async (passed: boolean, note?: string) => {
-    setPhase('saving')
+  /** recorded: 썰매 레이스처럼 게임이 이미 서버에 결과를 남긴 경우 */
+  const end = async (passed: boolean, note?: string, recorded?: boolean) => {
+    if (!recorded) setPhase('saving')
     try {
-      const r = await xmasFinishGame(stage.no, passed)
+      const r = recorded ? { passed, reason: undefined } : await xmasFinishGame(stage.no, passed)
       setResult({ passed: r.passed, note: r.passed ? undefined : (r.reason || note) })
       if (!r.passed && status !== 'pass' && retrySeconds > 0) {
         setRetryUntil(new Date(Date.now() + retrySeconds * 1000).toISOString())
@@ -413,7 +414,7 @@ export function GameStagePanel({ stage, status, state, onChanged, onBack, onPlay
         {stage.no === 6 && <CrossCatch key={round} seconds={c.crossSeconds} target={c.crossTarget} onEnd={end} />}
         {stage.no === 7 && <StarStop key={round} zonePct={c.starZonePct} speed={c.starSpeed} rounds={c.starRounds} onEnd={end} />}
         {stage.no === 8 && <VerseFill key={round} onEnd={end} />}
-        {stage.no === 9 && <SledRun key={round} seconds={c.sledSeconds} boosts={c.sledBoosts} onEnd={end} />}
+        {stage.no === 9 && <SledRace key={round} onEnd={end} />}
         {phase === 'saving' && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-2xl">
             <span className="text-sm font-bold text-white">기록 중...</span>
