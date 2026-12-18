@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
-import { xmasBanner, churchTime, type XmasBannerInfo } from '../../lib/xmas'
+import { xmasBanner, churchTime, STAGE_COUNT, type XmasBannerInfo } from '../../lib/xmas'
 
 /**
  * 🎄 성탄 레크레이션 입장 배너 — 홈 화면(로그인 안 한 분에게도) · 첫 소개 화면에 보입니다.
@@ -46,8 +46,8 @@ export default function XmasBanner({ variant = 'card', userKey = '' }: { variant
     : soon ? '성탄 레크레이션이 곧 시작돼요!' : '성탄 레크레이션에 입장하세요!'
   const sub = info.phase === 'closed'
     ? '최종 순위와 선물 고르는 순서를 확인하세요'
-    : soon ? '스테이지 8개를 통과하고 선물 고르기 우선권을 받아요 · 시작되면 바로 입장할 수 있어요'
-    : `스테이지 8개를 통과하고 선물 고르기 우선권을 받아요${info.endsAt ? ` · ${churchTime(info.endsAt, false)} 마감` : ''}`
+    : soon ? `스테이지 ${STAGE_COUNT}개를 통과하고 선물 고르기 우선권을 받아요 · 시작되면 바로 입장할 수 있어요`
+    : `스테이지 ${STAGE_COUNT}개를 통과하고 선물 고르기 우선권을 받아요${info.endsAt ? ` · ${churchTime(info.endsAt, false)} 마감` : ''}`
 
   return (
     <Link

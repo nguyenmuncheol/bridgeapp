@@ -16,6 +16,7 @@ const CardMatch = dynamic(() => import('./games/CardMatch'))
 const CrossCatch = dynamic(() => import('./games/CrossCatch'))
 const StarStop = dynamic(() => import('./games/StarStop'))
 const VerseFill = dynamic(() => import('./games/VerseFill'))
+const SledRun = dynamic(() => import('./games/SledRun'))
 
 interface PanelProps {
   stage: StageDef
@@ -410,6 +411,7 @@ export function GameStagePanel({ stage, status, state, onChanged, onBack, onPlay
         {stage.no === 6 && <CrossCatch key={round} seconds={c.crossSeconds} target={c.crossTarget} onEnd={end} />}
         {stage.no === 7 && <StarStop key={round} zonePct={c.starZonePct} speed={c.starSpeed} rounds={c.starRounds} onEnd={end} />}
         {stage.no === 8 && <VerseFill key={round} onEnd={end} />}
+        {stage.no === 9 && <SledRun key={round} target={c.sledStars} onEnd={end} />}
         {phase === 'saving' && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-2xl">
             <span className="text-sm font-bold text-white">기록 중...</span>

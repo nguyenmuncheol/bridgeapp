@@ -40,7 +40,7 @@ export default function Ranking({ myId, board = false, phase }: { myId?: string;
       <div className={`grid grid-cols-3 gap-2 ${board ? 'text-center' : ''}`}>
         {[
           ['참가자', `${rows.length}명`],
-          ['8개 모두 통과', `${allClear}명`],
+          [`${STAGE_COUNT}개 모두 통과`, `${allClear}명`],
           ['모은 PASS', `${totalPass}개`],
         ].map(([k, v]) => (
           <div key={k} className="rounded-2xl bg-white/10 p-3 text-center">
