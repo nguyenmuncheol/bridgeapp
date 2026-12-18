@@ -5,6 +5,10 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { supabase } from '../../../lib/supabase'
 import { xmasSledJoin, xmasSledStatus, xmasSledFinish, friendlyError, type SledMatch } from '../../../lib/xmas'
+import {
+  AIR_TIME, BOOST_MUL, BOOST_TIME, COURSE, LANES, RAMP_MUL, STUN_MUL, STUN_TIME,
+  buildCourse, easeMul, planBot, type CourseObj,
+} from './sledSim'
 
 /**
  * 9. 썰매 레이스 — 3대가 동시에 달려서 2등 안에 들어오면 통과.
@@ -17,16 +21,17 @@ import { xmasSledJoin, xmasSledStatus, xmasSledFinish, friendlyError, type SledM
  * · 부딪히면 잠깐 느려지고 가속이 끊깁니다. ⚡ 가속 구간은 ×2.2, 🪵 점프대는 날아오르며 그 절반(×1.6) 가속.
  */
 
-type Kind = 'tree' | 'snowman' | 'rock' | 'boost' | 'ramp'
-/** 코스 물체: d = 출발점에서의 거리, xn = 길 폭에서의 위치(0~1) */
-interface CourseObj { kind: Kind; d: number; xn: number; seed: number; taken?: boolean }
 interface Decor { x: number; y: number; seed: number }
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string }
 interface Racer {
   id: string
   name: string
   coat: string
-  bot?: { time: number; ph: number[] }
+  bot?: ReturnType<typeof planBot>
+  /** 컴퓨터 썰매: 점프 높이 · 부딪힘 · 가속 중 */
+  lift?: number
+  hurt?: boolean
+  boosting?: boolean
   me?: boolean
   /** 화면에 보이는 거리 · 가로 위치 */
   d: number
@@ -43,85 +48,9 @@ interface Racer {
 interface Marker { name: string; color: string; pct: number; me: boolean }
 interface Hud { count: string | null; boost: 'boost' | 'ramp' | null; place: number; time: number; markers: Marker[] }
 
-const LANES = 5
-const COURSE = 24       // 결승점까지 거리 (기본 속도로 24초)
-const AIR_TIME = 0.85   // 점프대에서 날아 있는 시간(초)
-const BOOST_TIME = 2.0  // 가속 지속 시간(초)
-const BOOST_MUL = 2.2   // ⚡ 가속 중 속도 배수
-const RAMP_MUL = 1 + (BOOST_MUL - 1) * 0.5  // 🪵 점프대: 가속의 50%
-const PER_U = 0.14      // 화면 길이 단위(U) 하나가 대략 몇 거리인지 (코스 간격 계산용)
 const COATS = ['#dc2626', '#2563eb', '#7c3aed']
 const BOT_COATS = ['#a16207', '#0891b2']
 const BOT_ICON: Record<string, string> = { 루돌프: '🦌', 눈사람: '⛄' }
-
-function mulberry32(a: number) {
-  return () => {
-    a |= 0; a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
-/** seed 로 코스를 만듭니다 (모든 참가자가 똑같은 코스) */
-function buildCourse(seed: number): CourseObj[] {
-  const rnd = mulberry32(seed)
-  const objs: CourseObj[] = []
-  const laneXn = (i: number) => (i + 0.5) / LANES
-  const kindOf = (): Kind => { const r = rnd(); return r < 0.45 ? 'tree' : r < 0.75 ? 'snowman' : 'rock' }
-  const lanes = () => {
-    const a = Array.from({ length: LANES }, (_, i) => i)
-    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] }
-    return a
-  }
-  const add = (kind: Kind, lane: number, d: number) =>
-    objs.push({ kind, d, xn: laneXn(lane) + (rnd() - 0.5) * 0.06, seed: rnd() })
-
-  let d = 1.4
-  while (d < COURSE - 1.3) {
-    const prog = d / COURSE
-    const L = lanes()
-    const r = rnd()
-    let extra = 0
-    if (r < 0.55) {
-      const n = 1 + (rnd() < 0.5 + prog * 0.3 ? 1 : 0) + (rnd() < 0.15 + prog * 0.3 ? 1 : 0)
-      for (let i = 0; i < n; i++) add(kindOf(), L[i], d + rnd() * 0.8 * PER_U)
-    } else if (r < 0.7) {
-      add(kindOf(), L[0], d)
-      add(kindOf(), L[0] < LANES - 1 ? L[0] + 1 : L[0] - 1, d + 1.6 * PER_U)
-      extra = 1.6 * PER_U
-    } else if (r < 0.85) {
-      add('ramp', L[0], d)
-      add(kindOf(), L[0], d + 2.0 * PER_U)
-      if (rnd() < 0.6) add(kindOf(), L[1], d + 1.2 * PER_U)
-      extra = 2.0 * PER_U
-    } else {
-      for (let i = 0; i < LANES; i++) if (i !== L[0] && rnd() < 0.85) add(kindOf(), i, d)
-      extra = 0.6 * PER_U
-    }
-    d += (4.6 - prog * 1.2 + rnd() * 1.6) * PER_U + extra
-  }
-
-  // ⚡ 가속 구간: 앞뒤에 장애물이 없는 칸에 (있으면 치움)
-  for (let b = 2.2; b < COURSE - 1.6; b += 3.2 + rnd() * 1.2) {
-    const near = (o: CourseObj, lane: number) =>
-      o.kind !== 'boost' && Math.abs(o.d - b) < 0.35 && Math.abs(o.xn - laneXn(lane)) < 0.16
-    const order = lanes()
-    const lane = order.find(l => !objs.some(o => near(o, l))) ?? order[0]
-    for (let i = objs.length - 1; i >= 0; i--) if (near(objs[i], lane)) objs.splice(i, 1)
-    objs.push({ kind: 'boost', d: b, xn: laneXn(lane), seed: rnd() })
-  }
-  return objs
-}
-
-/** 컴퓨터 썰매: time 초에 결승점에 닿도록, 빨라졌다 느려졌다 하며 달림 */
-function botDist(time: number, t: number, ph: number[]) {
-  if (t <= 0) return 0
-  const s = t / time
-  if (s >= 1) return COURSE + (t - time) * 0.8
-  const w = 2 * Math.PI * 3
-  return COURSE * (s + (0.28 * Math.cos(ph[0]) * Math.sin(w * s)) / w)
-}
 
 export default function SledRace({ onEnd }: {
   onEnd: (passed: boolean, note?: string, recorded?: boolean) => void
@@ -255,7 +184,7 @@ export default function SledRace({ onEnd }: {
     /** 부딪힘: 잠깐 느려지고 가속이 끊김 */
     function crash(x: number, y: number) {
       p.invuln = 1.0
-      p.stun = 0.55
+      p.stun = STUN_TIME
       p.boost = 0
       shake = 0.35
       flash = 1
@@ -264,15 +193,17 @@ export default function SledRace({ onEnd }: {
 
     function setup(m: SledMatch) {
       course = buildCourse(m.seed)
-      const rnd = mulberry32(m.seed ^ 0x5bd1e995)
       const list: Racer[] = m.players.map((pl, i) => ({
         id: pl.id, name: pl.name, coat: COATS[i % COATS.length], me: pl.id === m.me, d: 0, xn: 0.3 + i * 0.2,
       }))
-      m.bots.forEach((b, i) => list.push({
-        id: `bot${i}`, name: `${BOT_ICON[b.name] ?? ''}${b.name}`, coat: BOT_COATS[i % 2],
-        bot: { time: Number(b.time), ph: [rnd() * 6.28, rnd() * 6.28, rnd() * 6.28] },
-        d: 0, xn: 0.3 + (list.length) * 0.2,
-      }))
+      m.bots.forEach((b, i) => {
+        const xn = 0.3 + list.length * 0.2
+        list.push({
+          id: `bot${i}`, name: `${BOT_ICON[b.name] ?? ''}${b.name}`, coat: BOT_COATS[i % 2],
+          bot: planBot(course!, (m.seed ^ (i + 1) * 0x9e3779b1) >>> 0, Number(b.time), xn),
+          d: 0, xn,
+        })
+      })
       const me = list.find(r => r.me)
       if (me) p.xn = me.xn
       racers = list
@@ -316,8 +247,8 @@ export default function SledRace({ onEnd }: {
       const t = (Date.now() - startLocal) / 1000
       const running = t >= 0 && !finished
 
-      const targetMul = finished ? 0.45 : !running ? 0 : p.stun > 0 ? 0.35 : p.boost > 0 ? p.boostMul : 1
-      p.speedMul += (targetMul - p.speedMul) * Math.min(1, dt * (p.boost > 0 ? 6 : 3))
+      const targetMul = finished ? 0.45 : !running ? 0 : p.stun > 0 ? STUN_MUL : p.boost > 0 ? p.boostMul : 1
+      p.speedMul = easeMul(p.speedMul, targetMul, p.boost > 0, dt)
       const v = pxPerD() * p.speedMul
       scroll += v * dt
       if (t >= 0) traveled += p.speedMul * dt
@@ -398,10 +329,9 @@ export default function SledRace({ onEnd }: {
         for (const r of racers) {
           if (r.me) { r.d = traveled; r.xn = p.xn; continue }
           if (r.bot) {
-            r.d = botDist(r.bot.time, Math.max(0, t), r.bot.ph)
-            const tt = Math.max(0, t)
-            r.xn = 0.5 + 0.34 * Math.sin(tt * 0.85 + r.bot.ph[1]) * Math.cos(tt * 0.31 + r.bot.ph[2])
-            if (r.fin === undefined && t >= r.bot.time) r.fin = r.bot.time
+            const at = r.bot.at(Math.max(0, t))
+            r.d = at.d; r.xn = at.xn; r.lift = at.lift; r.hurt = at.stun; r.boosting = at.boost
+            if (r.fin === undefined && r.d >= COURSE) r.fin = Math.max(0, t)
             continue
           }
           const got = remoteRef.current.get(r.id)
@@ -562,7 +492,12 @@ export default function SledRace({ onEnd }: {
         const y = screenY(r.d)
         if (y < -U * 0.6) { offTop.push(r); continue }
         if (y > H + U * 0.6) { offBottom.push(r); continue }
-        items.push({ y, draw: () => drawRacer(c, U, trackX(r.xn), y, 0, 0, r.coat, r.name, now, 0.92) })
+        const lift = r.lift ?? 0
+        const blink = r.hurt && Math.floor(now / 90) % 2 === 0
+        items.push({ y: lift > 0 ? y + U * 3 : y, draw: () => {
+          if (r.boosting) drawGlow(c, U, trackX(r.xn), y)
+          drawRacer(c, U, trackX(r.xn), y, lift, 0, r.coat, r.name, now, blink ? 0.35 : 0.95)
+        } })
       }
       const meRacer = racers?.find(r => r.me)
       items.push({ y: p.air > 0 ? H * 2 : py, draw: () => drawMe(c, U, py, px, now, meRacer?.coat ?? COATS[0], meRacer?.name ?? '나') })
@@ -637,6 +572,15 @@ export default function SledRace({ onEnd }: {
       drawSled(c, U, now, coat)
       c.restore()
       drawTag(c, U, x, y - lift * U * 0.9 - U * 1.15, name, coat, me)
+    }
+
+    /** 가속 중인 다른 썰매 뒤의 빛 */
+    function drawGlow(c: CanvasRenderingContext2D, U: number, x: number, y: number) {
+      const g = c.createRadialGradient(x, y + U * 0.4, U * 0.1, x, y + U * 0.4, U * 1.1)
+      g.addColorStop(0, 'rgba(56,189,248,0.55)')
+      g.addColorStop(1, 'rgba(56,189,248,0)')
+      c.fillStyle = g
+      c.beginPath(); c.ellipse(x, y + U * 0.6, U * 0.9, U * 1.3, 0, 0, Math.PI * 2); c.fill()
     }
 
     function drawTag(c: CanvasRenderingContext2D, U: number, x: number, y: number, text: string, color: string, me = false) {
