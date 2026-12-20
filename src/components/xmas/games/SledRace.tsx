@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { supabase } from '../../../lib/supabase'
-import { xmasSledJoin, xmasSledStatus, xmasSledFinish, friendlyError, type SledMatch } from '../../../lib/xmas'
+import { xmasSledJoin, xmasSledStatus, xmasSledStartNow, xmasSledFinish, friendlyError, type SledMatch } from '../../../lib/xmas'
 import {
   AIR_TIME, BOOST_MUL, BOOST_TIME, COURSE, LANES, RAMP_MUL, STUN_MUL, STUN_TIME,
   buildCourse, easeMul, planBot, type CourseObj,
@@ -70,6 +70,7 @@ export default function SledRace({ onEnd }: {
   const [pressed, setPressed] = useState<{ left: boolean; right: boolean }>({ left: false, right: false })
   const [result, setResult] = useState<{ place: number; passed: boolean } | null>(null)
   const [error, setError] = useState('')
+  const [startingNow, setStartingNow] = useState(false)
 
   useEffect(() => { onEndRef.current = onEnd })
 
@@ -97,6 +98,18 @@ export default function SledRace({ onEnd }: {
     }, 1000)
     return () => { stop = true; clearInterval(t) }
   }, [])
+
+  // 기다리지 않고 바로 출발 (빈자리는 컴퓨터 썰매)
+  const startNow = () => {
+    const m = matchRef.current
+    if (!m || m.startsAt || startingNow) return
+    setStartingNow(true)
+    xmasSledStartNow(m.id).then(n => {
+      offsetRef.current = Date.parse(n.now) - Date.now()
+      matchRef.current = n
+      setMatch(n)
+    }).catch(err => setError(friendlyError(err))).finally(() => setStartingNow(false))
+  }
 
   // ── 다른 참가자 위치 주고받기 (화면용) ──
   useEffect(() => {
@@ -886,7 +899,7 @@ export default function SledRace({ onEnd }: {
           <div className="absolute inset-0 flex items-center justify-center bg-slate-900/45 p-5 animate-fade-in">
             <div className="w-full max-w-xs rounded-3xl bg-white/95 p-5 text-center shadow-2xl space-y-3">
               <p className="text-base font-black text-red-800">🛷 함께 달릴 썰매를 모으는 중</p>
-              <p className="text-3xs text-gray-400">썰매 레이스 v6</p>
+              <p className="text-3xs text-gray-400">썰매 레이스 v7</p>
               {error ? (
                 <p className="text-sm text-rose-600">{error}</p>
               ) : !match ? (
@@ -906,6 +919,14 @@ export default function SledRace({ onEnd }: {
                     <b className="text-red-700 text-base tabular-nums">{waitLeft}초</b> 안에 4명이 안 모이면<br />
                     🦌 루돌프 · ⛄ 눈사람 · 🎅 산타 썰매가<br />빈자리를 채워요
                   </p>
+                  <button
+                    type="button"
+                    onClick={startNow}
+                    disabled={startingNow}
+                    className="w-full py-3 rounded-2xl bg-red-700 text-white text-base font-black shadow active:scale-95 transition-transform disabled:opacity-50"
+                  >
+                    {startingNow ? '출발 준비 중...' : '🚀 기다리지 않고 바로 출발'}
+                  </button>
                 </>
               )}
             </div>

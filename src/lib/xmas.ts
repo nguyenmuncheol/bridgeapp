@@ -349,6 +349,11 @@ export function xmasSledStatus(matchId: string) {
   return rpc<SledMatch>('xmas_sled_status', { p_match: matchId, ...tokenArg() })
 }
 
+/** 대기실에서 기다리지 않고 빈자리를 컴퓨터 썰매로 채워 바로 출발 */
+export function xmasSledStartNow(matchId: string) {
+  return rpc<SledMatch>('xmas_sled_start_now', { p_match: matchId, ...tokenArg() })
+}
+
 export function xmasSledFinish(matchId: string) {
   return rpc<{ ok: boolean; place?: number; passed?: boolean; total?: number; reason?: string }>(
     'xmas_sled_finish', { p_match: matchId, ...tokenArg() })
