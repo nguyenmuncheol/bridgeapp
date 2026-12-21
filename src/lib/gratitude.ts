@@ -13,8 +13,8 @@ import { getChurchNowParts, todayChurchDateStr } from './dateUtils'
 
 export const GRATITUDE_START = '2026-12-06'
 export const GRATITUDE_END = '2026-12-20'
-/** 끝난 뒤에도 홈 공지 칸에 트리를 며칠 더 보여 줍니다(완성된 트리 함께 보기). */
-export const GRATITUDE_SHOW_UNTIL = '2026-12-31'
+/** 홈 공지 칸에 트리 카드를 보여 주는 마지막 날 (2026 성탄: 끝나는 날 바로 내림) */
+export const GRATITUDE_SHOW_UNTIL = '2026-12-20'
 /** 이 날수 이상 감사를 건 분들을 마지막에 "꾸준히 함께한 성도"로 소개합니다. */
 export const GRATITUDE_FAITHFUL_DAYS = 10
 /** 감사 한 개의 최대 글자 수 */

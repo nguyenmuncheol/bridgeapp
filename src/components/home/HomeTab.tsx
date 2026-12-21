@@ -24,8 +24,6 @@ import Modal, { ModalBottomCloseButton } from '../ui/Modal'
 const ChurchGuideModal = dynamic(() => import('./ChurchGuideModal'))
 // 🎄 성탄 감사 트리 — 열 때만 받습니다.
 const GratitudeTree = dynamic(() => import('../gratitude/GratitudeTree'))
-// 🎄 성탄 레크레이션 입장 배너 (행사 상태는 서버가 정함 · 로그인 안 한 분에게도 보임)
-const XmasBanner = dynamic(() => import('../xmas/XmasBanner'))
 
 interface HomeTabProps {
   currentUser: UserProfile
@@ -410,9 +408,6 @@ export default function HomeTab({ currentUser, allUsers = [], isGuest, onNavigat
           </div>
         )}
       </section>
-
-      {/* ─── 🎄 성탄 레크레이션 배너 (성도·손님 모두) ─── */}
-      <XmasBanner userKey={isGuest ? 'guest' : currentUser.id} />
 
       {/* ─── 2. 최신 글 (자동 슬라이드, 로그인 성도 전용) ─── */}
       {!isGuest && (
