@@ -49,7 +49,7 @@ button{cursor:pointer;touch-action:manipulation}
 @keyframes lamp{50%{opacity:.78}}
 #art [class]{transition:opacity 1.1s}
 .x{opacity:0}
-.L .pL,.R .pR,.scan .xscan,.water .xwater,.voice .xvoice,.back .pBack,.stay .pStay,.touch .xtouch,.mid .xmid,.side .pSide,.torch .xtorch,.sit .pSit,.came .xcame,.lockd .xbars,.dawn .xdawn,.shore .xshore,.eat .xeat,.father .xfather,.bro .xbro,.window .xwin,.peek .xpeek,.drop .xdrop,.named .xname{opacity:1}
+.L .pL,.R .pR,.scan .xscan,.water .xwater,.voice .xvoice,.back .pBack,.stay .pStay,.touch .xtouch,.mid .xmid,.side .pSide,.torch .xtorch,.sit .pSit,.came .xcame,.lockd .xbars,.dawn .xdawn,.shore .xshore,.eat .xeat,.father .xfather,.father .xopen,.bro .xbro,.window .xwin,.peek .xpeek,.drop .xdrop,.named .xname{opacity:1}
 .L .p0,.R .p0,.water .hwater,.back .p0,.stay .p0,.touch .htouch,.mid .hmid,.side .p0,.gone .hgone,.sit .p0,.peek .hpeek,.drop .hdrop,.window .hwin{opacity:0}
 .shake{animation:shake .3s}
 @keyframes shake{25%{transform:translate(-6px,3px)}50%{transform:translate(5px,-4px)}75%{transform:translate(-3px,2px)}}
@@ -80,6 +80,8 @@ button{cursor:pointer;touch-action:manipulation}
 .verse p{font-family:var(--serif);font-weight:500;font-size:19px!important;line-height:1.8;color:#f3ead6}
 .verse cite{display:block;font-style:normal;font-size:14px;color:var(--soft);margin-top:8px}
 .verse small{display:block;font-size:14px;line-height:1.6;color:var(--soft);margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+#say .dots{text-align:center;font-size:30px;line-height:1;color:#6f7380;animation:dots 2.4s ease-in-out infinite}
+@keyframes dots{0%,100%{opacity:.15}50%{opacity:.8}}
 #acts{display:grid;gap:10px;transition:opacity .45s}
 #acts.wait{opacity:0;pointer-events:none;transition:none}
 #acts button{min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:10px 16px;text-align:left;font-size:17px}
@@ -231,6 +233,7 @@ const P=[
  {sc:'syn',f:'',ch:'3장. 신고하시겠습니까?',card:'신고하시겠습니까?',n:3},
  {t:'안식일의 회당. 한쪽 구석에 손이 마른 사람이 앉아 있다.'},
  {t:'사람들은 그가 아니라 예수님을 지켜보고 있다.'},
+ {t:'안식일에는 병을 고치면 안 된다고들 했다. 예수님이 고치시면 고발하려는 것이다.'},
  {k:'dev',t:'규칙 위반 예상. 신고 시 +50.',fx:'beep'},
  {f:'mid',v:'마가복음 3:3'},
  {v:'마가복음 3:4'},
@@ -249,7 +252,7 @@ const P=[
  {k:'dev',fx:'beep',t:'최종 확인. 충성 서약 시 +30.',c:[['“저도 끝까지 남을게요.”','vow'],['“솔직히 잘 모르겠어요.”','dunno']]},
  {id:'vow',d:30,why:'끝까지 남겠다고 약속함',t:'가슴이 뜨거워진다. 이번에는 진심이다.',go:'torch'},
  {id:'dunno',t:'옆 사람이 작게 말한다. “나도 그래.”'},
- {id:'torch',f:'torch',t:'횃불. 쇠붙이 소리. 사람들이 몰려온다.'},
+ {id:'torch',f:'torch',t:'횃불. 쇠붙이 소리. 예수님을 잡으러 온 사람들이다.'},
  {hold:1},
  {f:'torch gone',v:'마태복음 26:56'},
  {fall:1},
@@ -270,7 +273,7 @@ const P=[
  {id:'check',t:'잠겨 있다. 그런데 하나도 안심이 되지 않는다.',go:'peace'},
  {id:'peek',t:'아무도 없다. 누가 올까 봐 무섭고, 아무도 안 올까 봐 무섭다.'},
  {id:'peace',f:'+came',fx:'chime',v:'요한복음 20:19'},
- {t:'자물쇠 세 개는 그대로 잠겨 있다.'},
+ {t:'돌아가셨던 그분이 서 계신다. 자물쇠 세 개는 그대로 잠겨 있다.'},
  {k:'dev',fx:'beep',t:'도망친 기록 1건. 감점을 요청하시겠습니까?'},
  {quiet:2600},
  {k:'dev',fx:'beep',t:'응답 없음.',c:[['고개를 든다','up'],['고개를 숙이고 있는다','down']]},
@@ -283,7 +286,8 @@ const P=[
  {t:'디베랴 바다의 배 위. 베드로는 다시 그물을 잡았다. 나도 그 옆에 있다.'},
  {net:1},
  {f:'dawn shore',v:'요한복음 21:4'},
- {fx:'splash',t:'그분의 말대로 그물을 던지자 갑자기 무거워진다. 베드로가 먼저 바다로 뛰어든다.'},
+ {t:'바닷가에 선 사람이 배 오른편에 그물을 던지라고 한다.'},
+ {fx:'splash',t:'그 말대로 던지자 그물이 갑자기 무거워진다. 베드로가 먼저 바다로 뛰어든다.'},
  {sc:'fire',f:'',v:'요한복음 21:9'},
  {hide:1,v:'요한복음 21:12',c:[['먹는다','eat']]},
  {id:'eat',f:'eat',quiet:10000},
@@ -303,16 +307,19 @@ const P=[
  {blank:1},
  {word:'구원',key:'saved',t:'100점을 채워 문을 여는 것.'},
  {f:'+bro',t:'집에서 음악 소리가 들린다. 마당에 한 사람이 팔짱을 끼고 서 있다. 이 집의 맏아들이다.'},
+ {t:'그의 손에도 점수기가 들려 있다. 100점은 오래전에 넘겼다. 그런데 그는 문 밖에 서 있다.'},
  {v:'누가복음 15:28'},
  {v:'누가복음 15:29'},
  {v:'누가복음 15:31'},
  {t:'맏아들은 대답하지 않는다. 문은 열려 있다. 아버지는 아직 밖에 서 계신다.',c:[['들어간다','enter'],['조금 더 서 있는다','wait']]},
- {id:'enter',sc:'table',f:'',go:'seats',t:'긴 밥상에 다들 앉아 있다.'},
- {id:'wait',sc:'table',f:'window',t:'창문 너머로 같은 밥상이 보인다. 아버지도 들어가지 않고 옆에 서 계신다.'},
+ {id:'enter',go:'in',t:'들어가면서 본다. 도어록은 벽에만 붙어 있었다. 문에는 처음부터 잠금장치가 없었다.'},
+ {id:'wait',go:'look',t:'열린 문을 바라본다. 도어록은 벽에만 붙어 있었다. 문에는 처음부터 잠금장치가 없었다.'},
+ {id:'in',sc:'table',f:'',go:'seats',t:'긴 밥상에 다들 앉아 있다.'},
+ {id:'look',sc:'table',f:'window',t:'창문 너머로 같은 밥상이 보인다. 아버지도 들어가지 않고 옆에 서 계신다.'},
  {id:'seats',seats:1,t:'오는 길에 만난 사람들도 앉아 있다.'},
  {f:'+named',fx:'chime',t:s=>/window/.test(s.f)?'빈자리 하나에 내 이름이 적혀 있다.':'긴 밥상 끝자리에 문 밖까지 달려 나왔던 분이 말없이 앉아 계시고, 빈자리 하나에 내 이름이 적혀 있다.'},
  {t:'첫날 밤, 창문 너머로 읽지 못한 그 이름표다.'},
- {t:'누가복음은 맏아들이 들어갔는지 말해 주지 않습니다. 당신은 지금 어디에 서 있나요?'},
+ {t:s=>'누가복음은 맏아들이 들어갔는지 말해 주지 않습니다. '+(/window/.test(s.f)?'당신은 지금 어디에 서 있나요?':'그는 아직 마당에 서 있습니다. 뭐라고 말해 주고 싶나요?')},
  {end:1}
 ];
 /* 밥상에 앉은 사람: [이름, 만난 곳, 지나쳤을 때 적히는 말, 그때 작은 글씨] */
@@ -495,18 +502,18 @@ ${lord(258,356,1.040,{flip:1})}
 home:()=>wrap(grad('s','#6f7ba6','#f6cf94')+grad('w','#fff0bf','#f0bd62')+grad('g','#8f8055','#2a251c')+glow('h','#ffe6a4',.9),`
 <path fill="url(#s)" d="M-200-200h800v620h-800Z"/><path fill="#9d8a80" d="M-200 236C-60 186 60 226 160 200S420 176 600 226V420H-200Z"/>
 <circle cx="200" cy="230" r="150" fill="url(#h)"/>
-<path fill="url(#g)" d="M-200 296H600V420H-200Z"/><path fill="#d9b880" opacity=".75" d="M184 296H216L306 420H94Z"/>
+<path fill="url(#g)" d="M-200 296H600V420H-200Z"/><path fill="#8d7f62" opacity=".7" d="M184 296H216L306 420H94Z"/><path class="x xopen" fill="#e2c188" opacity=".9" d="M184 296H216L306 420H94Z"/>
 <path fill="#574a44" d="M118 196H282V298H118Z"/><path fill="#3a302d" d="M102 200L134 146H266L298 200Z"/><path fill="#4a3d39" d="M134 146H266L269 152H131Z"/><path fill="#3a302d" d="M240 126H254V150H240Z"/>
 <path fill="url(#w)" d="M134 218H166V250H134ZM234 218H266V250H234Z"/><path d="M150 218V250M134 234H166M250 218V250M234 234H266" stroke="#574a44" stroke-width="2"/>
-<path fill="#2b2320" d="M180 208H220V298H180Z"/><path fill="url(#w)" d="M184 212H216V298H184Z"/><path fill="#6b4c30" d="M184 212L166 220V306L184 298Z"/>
+<path fill="#2b2320" d="M180 208H220V298H180Z"/><path fill="#6b4c30" d="M184 212H216V298H184Z"/><path stroke="#543a24" stroke-width="1.500" d="M195 212V298M205 212V298"/><circle cx="211" cy="258" r="1.800" fill="#d8c49a"/><g class="x xopen"><path fill="url(#w)" d="M184 212H216V298H184Z"/><path fill="#6b4c30" d="M184 212L166 220V306L184 298Z"/></g><rect x="224" y="244" width="6" height="15" rx="1.500" fill="#15161b" stroke="#8b8f98" stroke-width=".7"/>
 <g class="x xfather">${man(206,358,.86,'#5d3b22',{rim:'#fff0bf'})}<path d="M192 300L172 288M220 300L240 288" stroke="#5d3b22" stroke-width="8" stroke-linecap="round"/></g>
-<g class="x xbro">${man(312,366,.94,'#2d2523',{rim:'#ffe6a4',flip:1})}<path d="M298 312H326" stroke="#453833" stroke-width="8" stroke-linecap="round"/></g>
+<g class="x xbro">${man(312,366,.94,'#2d2523',{rim:'#ffe6a4',flip:1})}<path d="M298 312H326" stroke="#453833" stroke-width="8" stroke-linecap="round"/><rect x="293" y="302" width="10" height="15" rx="2" fill="#0a0b0e" stroke="#cfd8e6"/><rect x="295" y="304.500" width="6" height="7" fill="#cfd8e6"/></g>
 ${me(156,414,.96,'#fff0bf')}<rect x="172" y="362" width="9" height="16" rx="2" fill="#0a0b0e" stroke="#777"/>`),
 
 table:()=>wrap(grad('r','#5a3f27','#2a1d15')+grad('t','#a0713c','#5b3d20')+glow('h','#ffdf94',.85),`
 <path fill="url(#r)" d="M-200-200h800v620h-800Z"/><path fill="#20160f" d="M-200-200H600V44H-200Z"/><path stroke="#170f0a" stroke-width="9" d="M-200 48H600"/>
 <circle class="lamp" cx="200" cy="186" r="190" fill="url(#h)"/><path d="M200 48V120" stroke="#170f0a" stroke-width="2.500"/><path fill="#170f0a" d="M186 120H214L220 130H180Z"/><path fill="#fff0bf" d="M184 130H216L211 156H189Z"/>
-${man(68,304,.72,'#2c1d13',{rim:'#ffdf94'})}${man(110,300,.9,'#33231a',{rim:'#ffdf94'})}${man(156,300,.9,'#2c1d13',{rim:'#ffdf94'})}<g class="hpeek">${lord(206,302,1)}</g><g class="x xpeek">${man(206,302,.98,'#2c1d13',{rim:'#ffdf94'})}${man(306,302,.98,'#33231a',{rim:'#ffdf94',flip:1})}</g>${man(256,300,.92,'#33231a',{rim:'#ffdf94',flip:1})}<g class="hwin hpeek">${man(308,304,1.080,'#6b4326',{rim:'#fff0bf',flip:1})}</g>
+${man(80,304,.72,'#2c1d13',{rim:'#ffdf94'})}${man(134,300,.92,'#33231a',{rim:'#ffdf94'})}${man(192,301,.96,'#2c1d13',{rim:'#ffdf94'})}${man(250,300,.92,'#33231a',{rim:'#ffdf94',flip:1})}<g class="hwin hpeek">${man(308,304,1.080,'#6b4326',{rim:'#fff0bf',flip:1})}</g><g class="x xpeek">${man(308,302,.98,'#2c1d13',{rim:'#ffdf94',flip:1})}</g>
 <path fill="url(#t)" d="M36 286H364L396 338H4Z"/><path fill="#3f2915" d="M4 338H396V350H4Z"/><path fill="#2a1b0f" d="M22 350H36V414H22ZM364 350H378V414H364Z"/>
 <g fill="#e8cf9c"><ellipse cx="92" cy="308" rx="16" ry="6"/><ellipse cx="152" cy="306" rx="16" ry="6"/><ellipse cx="250" cy="306" rx="16" ry="6"/><ellipse cx="312" cy="308" rx="16" ry="6"/></g><g fill="#c98a45"><ellipse cx="92" cy="305" rx="9" ry="5"/><ellipse cx="152" cy="303" rx="9" ry="5"/><ellipse cx="250" cy="303" rx="9" ry="5"/><ellipse cx="312" cy="305" rx="9" ry="5"/><path d="M184 312C184 300 218 300 218 312Z"/></g><ellipse cx="200" cy="328" rx="18" ry="6.500" fill="#f4e3ba"/>
 <path fill="#3a2716" d="M166 350H234V396H166ZM166 396H174V420H166ZM226 396H234V420H226Z"/><rect x="152" y="358" width="96" height="26" rx="3" fill="#f4f0e8"/><text id="seat" class="x xname" x="200" y="376" text-anchor="middle" font-size="14" font-weight="700" fill="#17130a" font-family="Noto Sans KR,sans-serif"></text>
@@ -590,7 +597,7 @@ function draw(){
   if(p.end)return ending();
   if(p.card)return put([el('p','by',p.n+'장'),el('h2','',p.card)],[btn('눌러서 계속',next,'next')]),gate();
   if(p.word)return word(p);
-  if(p.quiet){put([],[]);timer=setTimeout(on1,p.quiet);return}
+  if(p.quiet){const d=el('p','dots','…');d.setAttribute('aria-hidden','true');put([d],[]);timer=setTimeout(on1,p.quiet);return}
   if(p.blank)return put([],[btn('눌러서 계속',next,'next')]),gate(1500);
   if(p.fall){put([],[]);return}
   if(p.hold)return hold();
