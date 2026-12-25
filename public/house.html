@@ -71,7 +71,7 @@ button{cursor:pointer;touch-action:manipulation}
 <style>
 #panel{padding:14px 20px 18px;min-height:min(330px,50vh);display:flex;flex-direction:column;background:var(--night);position:relative}
 #say{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;padding-block:6px 14px}
-#say.in>*{animation:fade .45s ease-out}
+#say.in>*{animation:fade .8s ease-out}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}}
 #say p{margin:0;font-size:18px}
 .by{font-size:14px;font-weight:700;color:var(--soft)}
@@ -80,7 +80,8 @@ button{cursor:pointer;touch-action:manipulation}
 .verse p{font-family:var(--serif);font-weight:500;font-size:19px!important;line-height:1.8;color:#f3ead6}
 .verse cite{display:block;font-style:normal;font-size:14px;color:var(--soft);margin-top:8px}
 .verse small{display:block;font-size:14px;line-height:1.6;color:var(--soft);margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
-#acts{display:grid;gap:10px}
+#acts{display:grid;gap:10px;transition:opacity .45s}
+#acts.wait{opacity:0;pointer-events:none;transition:none}
 #acts button{min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:10px 16px;text-align:left;font-size:17px}
 #acts button:active{background:#262a34}
 #acts .next{border-color:transparent;background:none;text-align:center;color:var(--soft);min-height:48px;font-size:15px}
@@ -92,7 +93,7 @@ form button{padding-inline:22px!important}
 h1{font-family:var(--serif);font-weight:700;font-size:40px;line-height:1.15;margin:0}
 h2{font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.25;margin:0}
 .note{font-size:15px!important;color:var(--soft);line-height:1.6}
-form.word{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
+form.word{grid-template-columns:minmax(0,1fr)}
 form.word textarea{grid-column:1/-1;min-height:78px;border-radius:12px;border:1px solid #6d6a62;background:#0e1014;color:inherit;padding:10px 14px;font:17px/1.5 var(--sans);resize:none;width:100%}
 form.word button{padding-inline:10px!important;text-align:center!important}
 h3{font-family:var(--serif);font-size:28px;line-height:1.2;margin:0}
@@ -260,8 +261,11 @@ const P=[
  {word:'믿음',key:'faith',t:'절대 의심하지 않고 흔들리지 않는 것.'},
 
  {sc:'locked',f:'',ch:'5장. 안에서 잠근 문',card:'안에서 잠근 문',n:5},
- {t:'좁은 방. 사람들이 숨을 죽이고 있다. 이번에는 자물쇠가 내 손에 있다.'},
- {locks:1,t:'자물쇠를 오른쪽 끝까지 밀어서 잠근다.'},
+ {t:'예수님이 십자가에서 돌아가시고 사흘째 되는 저녁. 좁은 방에 사람들이 숨어 있다.'},
+ {t:'예수님을 잡아간 사람들이, 이제 우리를 찾으러 올지도 모른다.'},
+ {t:'무서운 것은 하나 더 있다. 누가 들어와서 물을까 봐. “너는 그날 밤 어디 있었어?”'},
+ {t:'이번에는 자물쇠가 내 손에 있다.'},
+ {locks:1,t:'아무도 들어오지 못하게, 자물쇠를 오른쪽 끝까지 민다.'},
  {f:'lockd',k:'dev',fx:'beep',t:'차단 완료. 현재 0점.',c:[['자물쇠를 한 번 더 확인한다','check'],['문틈으로 밖을 내다본다','peek']]},
  {id:'check',t:'잠겨 있다. 그런데 하나도 안심이 되지 않는다.',go:'peace'},
  {id:'peek',t:'아무도 없다. 누가 올까 봐 무섭고, 아무도 안 올까 봐 무섭다.'},
@@ -539,6 +543,12 @@ const hud=()=>{$('top').hidden=S.i<0;$('chap').textContent=S.ch;$('score').hidde
 const btn=(x,fn,c)=>{const b=el('button',c,x);b.type='button';b.onclick=e=>{e.stopPropagation();fn()};return b};
 const put=(say,acts)=>{const s=$('say');s.classList.remove('in');s.replaceChildren(...say);s.scrollTop=0;void s.offsetWidth;s.classList.add('in');$('acts').replaceChildren(...acts)};
 const fill=t=>(typeof t==='function'?t(S):t).replace('{이름}',S.name||'손님');
+/* 넘기는 속도(밀리초): 기본 + 글자당, 가장 길게는 WAIT.max. 이 시간이 지나야 버튼이 나타나고 넘어갑니다 */
+const WAIT={base:1300,perChar:38,max:5000};
+let gateT=0;
+const gate=ms=>{const a=$('acts');clearTimeout(gateT);if(ms==null)ms=Math.min(WAIT.max,WAIT.base+WAIT.perChar*$('say').textContent.length);
+  lockT=Date.now()+ms;a.classList.add('wait');gateT=setTimeout(()=>a.classList.remove('wait'),ms)};
+const open=()=>{clearTimeout(gateT);$('acts').classList.remove('wait')};
 const ready=()=>{if(Date.now()<lockT)return false;lockT=Date.now()+350;return true};
 
 /* 단어장 글 보내기: SEND 가 비어 있으면 아무 데도 보내지 않음. 실패하면 남겨 두었다가 다시 보냄 */
@@ -575,13 +585,13 @@ function on1(){const p=P[S.i];go(p.go?at(p.go):S.i+1)}
 function restart(){const n=S.name;S=fresh();S.name=n;go(0)}
 
 function draw(){
-  hud();paint();const p=P[S.i];$('game').classList.toggle('long',!!(p&&p.end));$('game').classList.toggle('dim',!!(p&&p.blank));
+  open();hud();paint();const p=P[S.i];$('game').classList.toggle('long',!!(p&&p.end));$('game').classList.toggle('dim',!!(p&&p.blank));
   if(!p)return title();
   if(p.end)return ending();
-  if(p.card)return put([el('p','by',p.n+'장'),el('h2','',p.card)],[btn('눌러서 계속',next,'next')]);
+  if(p.card)return put([el('p','by',p.n+'장'),el('h2','',p.card)],[btn('눌러서 계속',next,'next')]),gate();
   if(p.word)return word(p);
   if(p.quiet){put([],[]);timer=setTimeout(on1,p.quiet);return}
-  if(p.blank)return put([],[btn('눌러서 계속',next,'next')]);
+  if(p.blank)return put([],[btn('눌러서 계속',next,'next')]),gate(1500);
   if(p.fall){put([],[]);return}
   if(p.hold)return hold();
   if(p.net)return net();
@@ -597,26 +607,26 @@ function draw(){
   else if(p.seats)acts=[seats(),btn('눌러서 계속',next,'next')];
   else if(p.c)acts=p.c.map(([x,id])=>btn(x,()=>{if(ready())pick(id)}));
   else acts=[btn('눌러서 계속',next,'next')];
-  put([box],acts)}
+  put([box],acts);if(!p.ask&&!p.locks)gate()}
 
 function nameForm(){const f=el('form'),i=el('input'),b=el('button','main','확인');i.id='player';i.maxLength=10;i.autocomplete='off';i.placeholder='이름이나 별명';i.setAttribute('aria-label','이름이나 별명');i.value=S.name;b.type='submit';b.disabled=!i.value.trim();i.oninput=()=>{S.name=i.value.trim();b.disabled=!S.name};f.onsubmit=e=>{e.preventDefault();S.name=i.value.trim();if(S.name){i.blur();go(S.i+1)}};f.append(i,b);return f}
 
 function word(p){
-  const f=el('form','word'),a=el('textarea'),skip=btn('건너뛰기',()=>{if(ready())on1()}),b=el('button','main','제출하고 계속');
-  skip.style.textAlign='center';b.type='submit';a.id='w-'+p.key;a.rows=2;a.maxLength=120;a.placeholder='한 줄로 적어 보세요';a.setAttribute('aria-label',p.word+' 고쳐 쓰기');a.value=S.words[p.key]||'';
+  const f=el('form','word'),a=el('textarea'),b=el('button','main','제출하고 계속');
+  b.type='submit';a.id='w-'+p.key;a.rows=2;a.maxLength=120;a.placeholder='한 줄로 적어 보세요';a.setAttribute('aria-label',p.word+' 고쳐 쓰기');a.value=S.words[p.key]||'';
   b.disabled=!a.value.trim();a.oninput=()=>{b.disabled=!a.value.trim()};
   f.onsubmit=e=>{e.preventDefault();const v=a.value.trim();if(!v||!ready())return;a.blur();S.words[p.key]=v;if(SEND&&!S.wait.includes(p.key))S.wait.push(p.key);on1()};
-  f.append(a,skip,b);
+  f.append(a,b);
   const w=el('div');w.append(el('div','by','단어장'),el('h3','',p.word),el('p','note',''+p.t));
-  put([w,el('p','',p.q||'나라면 뭐라고 고쳐 쓸까?'),el('p','note','정답은 없습니다.')],[f])}
+  put([w,el('p','',p.q||'나라면 뭐라고 고쳐 쓸까?')],[f])}
 
 function hold(){let n=0;const b=btn('버틴다',()=>{if(Date.now()<lockT)return;lockT=Date.now()+(n===4?900:180);if(n>=5)return on1();n++;const a=$('art');a.classList.remove('shake');void a.offsetWidth;a.classList.add('shake');tone(60,0,.18,.16,'triangle');
     if(n<5){b.style.width=100-n*17+'%';b.style.fontSize=18-n*1.4+'px'}else{b.textContent='도망친다';b.style.width='100%';b.style.fontSize='18px'}},'hold');
-  b.style.width='100%';put([],[b])}
+  b.style.width='100%';put([],[b]);gate(900)}
 
-function net(){let n=0;const p=el('p','','그물에 0마리.'),b=btn('그물을 던진다',()=>{if(!ready())return;n++;FX.splash();p.textContent=['다시 던졌다. 0마리.','한 번 더. 0마리.','팔이 무겁다. 0마리.','하늘이 조금 밝아졌다. 0마리.','밤이 다 지나갔다. 0마리.'][n-1];
-    if(n===4){S.f='dawn';paint()}if(n===5)$('acts').replaceChildren(btn('눌러서 계속',()=>ready()&&on1(),'next'))},'');
-  b.style.textAlign='center';put([p],[b])}
+function net(){let n=0;const p=el('p','','그물에 0마리.'),b=btn('그물을 던진다',()=>{if(!ready())return;n++;lockT=Date.now()+1000;FX.splash();p.textContent=['다시 던졌다. 0마리.','한 번 더. 0마리.','팔이 무겁다. 0마리.','하늘이 조금 밝아졌다. 0마리.','밤이 다 지나갔다. 0마리.'][n-1];
+    if(n===4){S.f='dawn';paint()}if(n===5){$('acts').replaceChildren(btn('눌러서 계속',()=>ready()&&on1(),'next'));gate(1800)}},'');
+  b.style.textAlign='center';put([p],[b]);gate(1200)}
 
 function locks(){const w=el('div','locks');let n=0;['첫째 자물쇠','둘째 자물쇠','셋째 자물쇠'].forEach((x,k)=>{const l=el('label'),t=el('span','',x),i=el('input');i.type='range';i.min=0;i.max=100;i.value=0;i.id='lock'+k;
     i.oninput=()=>{if(+i.value<88||i.disabled)return;i.value=100;i.disabled=true;l.className='on';t.textContent='잠겼다';tone(190,0,.09,.14,'square');tone(120,.07,.12,.14,'square');if(++n===3){lockT=Date.now()+700;setTimeout(()=>P[S.i].locks&&on1(),900)}};
