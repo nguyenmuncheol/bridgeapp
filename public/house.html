@@ -275,13 +275,13 @@ const P=[
  {id:'peek',t:'아무도 없다. 누가 올까 봐 무섭고, 아무도 안 올까 봐 무섭다.'},
  {id:'peace',f:'+came',fx:'chime',v:'요한복음 20:19'},
  {t:'돌아가셨던 그분이 서 계신다. 자물쇠 세 개는 그대로 잠겨 있다.'},
- {k:'dev',fx:'beep',t:'도망친 기록 1건. 감점을 요청하시겠습니까?'},
+ {k:'dev',fx:'beep',t:'도망친 기록 1건. 용서를 구하시겠습니까?'},
  {quiet:2600},
- {k:'dev',fx:'beep',t:'응답 없음.',c:[['고개를 든다','up'],['고개를 숙이고 있는다','down']]},
+ {t:'무슨 말을 해야 할지 모르겠다. 아무 말도 나오지 않는다.',c:[['고개를 든다','up'],['고개를 숙이고 있는다','down']]},
  {id:'up',t:'그분이 나를 보고 계신다.',go:'w4'},
  {id:'down',t:'바닥에 그분의 발이 보인다. 가지 않고 서 계신다.'},
  {id:'w4',blank:1},
- {word:'회개',key:'repent',t:'도망친 기록을 내밀고 감점을 비는 것.'},
+ {word:'회개',key:'repent',t:'도망친 기록을 내밀고 용서를 구하는 것.'},
 
  {sc:'boat',f:'',ch:'6장. 숯불 아침밥',card:'숯불 아침밥',n:6},
  {t:'디베랴 바다의 배 위. 베드로는 다시 그물을 잡았다. 나도 그 옆에 있다.'},
@@ -320,7 +320,7 @@ const P=[
  {id:'seats',seats:1,t:'오는 길에 만난 사람들도 앉아 있다.'},
  {f:'+named',fx:'chime',t:s=>/window/.test(s.f)?'빈자리 하나에 내 이름이 적혀 있다.':'긴 밥상 끝자리에 문 밖까지 달려 나왔던 분이 말없이 앉아 계시고, 빈자리 하나에 내 이름이 적혀 있다.'},
  {t:'첫날 밤, 창문 너머로 읽지 못한 그 이름표다.'},
- {t:s=>'누가복음은 맏아들이 들어갔는지 말해 주지 않습니다. '+(/window/.test(s.f)?'당신은 지금 어디에 서 있나요?':'그는 아직 마당에 서 있습니다. 뭐라고 말해 주고 싶나요?')},
+ {t:'누가복음에서는 맏아들이 들어갔는지는 말해 주지 않습니다. 당신은 지금 어디에 서 있나요?'},
  {end:1}
 ];
 /* 밥상에 앉은 사람. 누르면 그때 장면이 한 줄 나옴(돌아가서 다시 고르게 하지 않음)
@@ -626,14 +626,16 @@ function draw(){
 
 function nameForm(){const f=el('form'),i=el('input'),b=el('button','main','확인');i.id='player';i.maxLength=10;i.autocomplete='off';i.placeholder='이름이나 별명';i.setAttribute('aria-label','이름이나 별명');i.value=S.name;b.type='submit';b.disabled=!i.value.trim();i.oninput=()=>{S.name=i.value.trim();b.disabled=!S.name};f.onsubmit=e=>{e.preventDefault();S.name=i.value.trim();if(S.name){i.blur();go(S.i+1)}};f.append(i,b);return f}
 
+/* 받침이 있으면 은, 없으면 는 */
+const eun=w=>(w.charCodeAt(w.length-1)-0xAC00)%28?'은':'는';
 function word(p){
   const f=el('form','word'),a=el('textarea'),b=el('button','main','제출하고 계속');
-  b.type='submit';a.id='w-'+p.key;a.rows=2;a.maxLength=120;a.placeholder='한 줄로 적어 보세요';a.setAttribute('aria-label',p.word+' 고쳐 쓰기');a.value=S.words[p.key]||'';
+  b.type='submit';a.id='w-'+p.key;a.rows=2;a.maxLength=120;a.placeholder='한 줄로 적어 보세요';a.setAttribute('aria-label',p.word+'의 뜻');a.value=S.words[p.key]||'';
   b.disabled=!a.value.trim();a.oninput=()=>{b.disabled=!a.value.trim()};
   f.onsubmit=e=>{e.preventDefault();const v=a.value.trim();if(!v||!ready())return;a.blur();S.words[p.key]=v;if(SEND&&!S.wait.includes(p.key))S.wait.push(p.key);on1()};
   f.append(a,b);
   const w=el('div');w.append(el('div','by','단어장'),el('h3','',p.word),el('p','note',''+p.t));
-  put([w,el('p','',p.q||'나라면 뭐라고 고쳐 쓸까?')],[f])}
+  put([w,el('p','','내가 아는 '+p.word+eun(p.word)+' 어떤 뜻인가?')],[f])}
 
 function hold(){let n=0;const b=btn('버틴다',()=>{if(Date.now()<lockT)return;lockT=Date.now()+(n===4?900:180);if(n>=5)return on1();n++;const a=$('art');a.classList.remove('shake');void a.offsetWidth;a.classList.add('shake');tone(60,0,.18,.16,'triangle');
     if(n<5){b.style.width=100-n*17+'%';b.style.fontSize=18-n*1.4+'px'}else{b.textContent='도망친다';b.style.width='100%';b.style.fontSize='18px'}},'hold');
@@ -668,7 +670,6 @@ function ending(){
   const mine=WORDS.filter(p=>S.words[p.key]),say=[el('h2','','내 단어장')];
   if(mine.length){const d=el('dl');mine.forEach(p=>{const w=el('div');w.append(el('dt','',p.word),el('dd','',S.words[p.key]));d.append(w)});say.push(d)}
   else say.push(el('p','','아직 비어 있습니다.'));
-  say.push(el('p','','먼저 끝났다면, 다른 친구가 끝날 때까지 잠시 기다려 주세요.'));
   say.push(el('p','note','엘단, 야긴, 하난은 게임에서 지은 이름입니다. 성경은 이 사람들의 이름을 말하지 않습니다. 성경 본문은 '+BIBLE+'이고, 나머지 글은 게임을 위해 지은 것입니다.'));
   const acts=[];
   /* 보내지 못한 글이 있을 때만: 다시 보내거나 복사해서 전하기 */

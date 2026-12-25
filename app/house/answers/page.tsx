@@ -13,7 +13,7 @@ interface Answer { play: string; name: string; step: string; answer: string; at:
 
 const STEPS: { key: string; word: string; first: string }[] = [
   { key: 'faith', word: '믿음', first: '절대 의심하지 않고 흔들리지 않는 것' },
-  { key: 'repent', word: '회개', first: '도망친 기록을 내밀고 감점을 비는 것' },
+  { key: 'repent', word: '회개', first: '도망친 기록을 내밀고 용서를 구하는 것' },
   { key: 'saved', word: '구원', first: '100점을 채워 문을 여는 것' },
 ]
 const when = (iso: string) => new Date(iso).toLocaleString('ko-KR', {
