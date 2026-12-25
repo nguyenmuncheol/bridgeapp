@@ -22,7 +22,7 @@ html,body{height:100%}
 body{margin:0;background:#0b0d11;color:var(--ivory);font:17px/1.65 var(--sans);overflow:hidden;word-break:keep-all;overflow-wrap:break-word;-webkit-tap-highlight-color:transparent}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
-:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+:focus-visible{outline:2px solid var(--ivory);outline-offset:3px}
 [hidden]{display:none!important}
 #game{height:100%;max-width:500px;margin:auto;display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--night);position:relative;overflow:hidden}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -38,10 +38,10 @@ button{cursor:pointer;touch-action:manipulation}
 #top{position:absolute;inset:0 0 auto;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 10px 26px 18px;background:linear-gradient(#0b0d11cc,#0b0d1100)}
 #chap{font-size:14px;color:var(--ivory)}
 #right{display:flex;align-items:center;gap:6px}
-#score{position:relative;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums;color:var(--amber)}
-#delta{position:absolute;right:0;top:100%;font-size:16px;white-space:nowrap;opacity:0}
-#delta.go{animation:rise 1.8s ease-out}
-@keyframes rise{0%{opacity:0;transform:translateY(8px)}20%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-6px)}}
+#score{position:relative;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums;color:#e6ebf4;transition:opacity 2s 1s}
+#score.gone{opacity:0}
+#score.nudge{animation:nudge .35s}
+@keyframes nudge{25%{transform:translateX(-3px)}60%{transform:translateX(3px)}}
 #snd{background:none;border:0;min-width:44px;min-height:44px;font-size:14px;color:var(--soft);padding:0 8px}
 .rain{animation:rain .7s linear infinite}
 @keyframes rain{to{transform:translate(-14px,70px)}}
@@ -49,8 +49,8 @@ button{cursor:pointer;touch-action:manipulation}
 @keyframes lamp{50%{opacity:.78}}
 #art [class]{transition:opacity 1.1s}
 .x{opacity:0}
-.L .pL,.R .pR,.scan .xscan,.water .xwater,.voice .xvoice,.back .pBack,.stay .pStay,.touch .xtouch,.mid .xmid,.side .pSide,.torch .xtorch,.sit .pSit,.came .xcame,.lockd .xbars,.dawn .xdawn,.shore .xshore,.eat .xeat,.father .xfather,.bro .xbro,.window .xwin,.peek .xpeek,.named .xname{opacity:1}
-.L .p0,.R .p0,.water .hwater,.back .p0,.stay .p0,.touch .htouch,.mid .hmid,.side .p0,.gone .hgone,.sit .p0,.peek .hpeek{opacity:0}
+.L .pL,.R .pR,.scan .xscan,.water .xwater,.voice .xvoice,.back .pBack,.stay .pStay,.touch .xtouch,.mid .xmid,.side .pSide,.torch .xtorch,.sit .pSit,.came .xcame,.lockd .xbars,.dawn .xdawn,.shore .xshore,.eat .xeat,.father .xfather,.bro .xbro,.window .xwin,.peek .xpeek,.drop .xdrop,.named .xname{opacity:1}
+.L .p0,.R .p0,.water .hwater,.back .p0,.stay .p0,.touch .htouch,.mid .hmid,.side .p0,.gone .hgone,.sit .p0,.peek .hpeek,.drop .hdrop,.window .hwin{opacity:0}
 .shake{animation:shake .3s}
 @keyframes shake{25%{transform:translate(-6px,3px)}50%{transform:translate(5px,-4px)}75%{transform:translate(-3px,2px)}}
 .sea{animation:sea 5s ease-in-out infinite}
@@ -64,7 +64,7 @@ button{cursor:pointer;touch-action:manipulation}
 .kidout,.kidin{transition:opacity 1.2s}.kidin{opacity:0}.in .kidin{opacity:1}.in .kidout{opacity:0}
 </style>
 <section id="stage" aria-hidden="false">
-  <div id="top" hidden><span id="chap"></span><div id="right"><span id="score" hidden><span id="num">0점</span><span id="delta" aria-hidden="true"></span></span><button id="snd" type="button" aria-pressed="false">소리 켜기</button></div></div>
+  <div id="top" hidden><span id="chap"></span><div id="right"><span id="score" hidden><span id="num">0점</span></span><button id="snd" type="button" aria-pressed="false">소리 켜기</button></div></div>
   <div id="art" aria-hidden="true"></div>
 </section>
 
@@ -75,16 +75,16 @@ button{cursor:pointer;touch-action:manipulation}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}}
 #say p{margin:0;font-size:18px}
 .by{font-size:14px;font-weight:700;color:var(--soft)}
-.lock{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.lock .by{color:var(--amber);margin-bottom:4px}
-.verse p{font-family:var(--serif);font-weight:500;font-size:19px!important;line-height:1.8;color:#f0d48c}
+.lock,.dev{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.lock .by,.dev .by{color:#c3ccda;margin-bottom:4px}
+.verse p{font-family:var(--serif);font-weight:500;font-size:19px!important;line-height:1.8;color:#f3ead6}
 .verse cite{display:block;font-style:normal;font-size:14px;color:var(--soft);margin-top:8px}
 .verse small{display:block;font-size:14px;line-height:1.6;color:var(--soft);margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 #acts{display:grid;gap:10px}
 #acts button{min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:10px 16px;text-align:left;font-size:17px}
 #acts button:active{background:#262a34}
 #acts .next{border-color:transparent;background:none;text-align:center;color:var(--soft);min-height:48px;font-size:15px}
-#acts .main{background:var(--amber);border-color:var(--amber);color:#17130a;font-weight:700;text-align:center}
+#acts .main{background:var(--ivory);border-color:var(--ivory);color:#17130a;font-weight:700;text-align:center}
 #acts button:disabled{opacity:.4}
 form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
 form input{min-height:52px;border-radius:12px;border:1px solid #6d6a62;background:#0e1014;padding:8px 14px;font-size:18px}
@@ -101,19 +101,32 @@ h3{font-family:var(--serif);font-size:28px;line-height:1.2;margin:0}
 .locks input{appearance:none;-webkit-appearance:none;width:100%;height:46px;margin:0;border-radius:23px;background:#0e1014;border:1px solid var(--line);touch-action:pan-y}
 .locks input::-webkit-slider-thumb{-webkit-appearance:none;width:58px;height:42px;border-radius:21px;background:#7d776a;border:0}
 .locks input::-moz-range-thumb{width:58px;height:42px;border-radius:21px;background:#7d776a;border:0}
-.locks .on{color:var(--amber)}.locks .on input::-webkit-slider-thumb{background:var(--amber)}.locks .on input::-moz-range-thumb{background:var(--amber)}
+.locks .on{color:var(--ivory)}.locks .on input::-webkit-slider-thumb{background:var(--ivory)}.locks .on input::-moz-range-thumb{background:var(--ivory)}
 #acts .hold{justify-self:center;text-align:center;font-weight:700;transition:width .25s,font-size .25s,min-height .25s}
 .seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .seats>div{border:1px solid var(--line);border-radius:12px;background:var(--panel);min-height:56px;font-size:16px;line-height:1.35;padding:8px 12px}
 .seats small{display:block;font-size:13px;color:var(--soft)}
-.seats .know{border-color:#8a6c2a;color:#f0d48c}
-.bill{margin:8px 0 0;font-size:15px;line-height:1.5}.bill div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.bill b{white-space:nowrap}.bill .sum{border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-weight:700;color:var(--amber)}
+.seats>div{color:var(--soft)}.seats .know{border-color:#5a5d66;color:var(--ivory)}
+.bill{margin:8px 0 0;font-size:15px;line-height:1.5}.bill div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.bill b{white-space:nowrap}.bill .sum{border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-weight:700;color:var(--ivory)}
 #game.long{grid-template-rows:22% minmax(0,1fr)}
 #game.long #panel{min-height:0}
 #game.long #say{overflow-y:auto;justify-content:flex-start}
 dl{margin:0;display:grid;gap:12px}dt{font-size:14px;color:var(--soft)}dd{margin:0;font-size:17px;white-space:pre-wrap;overflow-wrap:anywhere}
 ul{margin:0;padding-left:1.15em;font-size:16px}li{margin-block:3px}
 @media(max-height:700px){#panel{min-height:290px;padding-block:8px 12px}#say p{font-size:17px}.verse p{font-size:17px!important;line-height:1.7}h1{font-size:34px}}
+#big{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#0b0d11a8;animation:veil .2s}
+@keyframes veil{from{opacity:0}}
+.hush #stage,.hush #panel{filter:blur(2px)}
+#big b{font:700 104px/1 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+#big .up{color:#f4f8ff;animation:up 1.2s ease-out both}
+#big .down{color:#8b8f98;animation:down 1.2s ease-in both}
+#big .full{color:#f4f8ff;font-size:148px;font-weight:900;animation:full 1.5s ease-out both}
+#big .roll{color:#c9ced8}#big .zero{color:#c9ced8;animation:zero 1.3s both}
+@keyframes up{0%{opacity:0;transform:scale(.7)}18%{opacity:1;transform:scale(1.08)}30%,82%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+@keyframes down{0%{opacity:0;transform:translateY(-10px)}18%,60%{opacity:1;transform:none}100%{opacity:0;transform:translateY(46px)}}
+@keyframes full{0%{opacity:0;transform:scale(.85)}15%,85%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes zero{0%,45%,100%{opacity:1}22%,68%{opacity:.15}}
+#stage{transition:opacity .6s}.dim #stage{opacity:.18}
 </style>
 <section id="panel">
   <div id="say" aria-live="polite">
@@ -123,6 +136,7 @@ ul{margin:0;padding-left:1.15em;font-size:16px}li{margin-block:3px}
   </div>
   <div id="acts"></div>
 </section>
+<div id="big" role="status" hidden></div>
 </main>
 
 <script>
@@ -139,21 +153,29 @@ const SEND='/house/save';
 const BIBLE='개역한글';
 const V={
  '누가복음 2:7':['맏아들을 낳아 강보로 싸서 구유에 뉘었으니 이는 사관에 있을 곳이 없음이러라','강보: 아기를 싸는 천 / 구유: 짐승의 먹이통 / 사관: 여관'],
+ '마태복음 3:14':['요한이 말려 가로되 내가 당신에게 세례를 받아야 할 터인데 당신이 내게로 오시나이까','가로되: 말하되'],
+ '마태복음 3:15':['예수께서 대답하여 가라사대 이제 허락하라 우리가 이와 같이 하여 모든 의를 이루는 것이 합당하니라 하신대 이에 요한이 허락하는지라','가라사대: 말씀하시되 / 합당하니라: 마땅하다'],
  '마태복음 3:17':['하늘로서 소리가 있어 말씀하시되 이는 내 사랑하는 아들이요 내 기뻐하는 자라 하시니라','하늘로서: 하늘에서'],
  '마태복음 8:3':['예수께서 손을 내밀어 저에게 대시며 가라사대 내가 원하노니 깨끗함을 받으라 하신대','저에게: 그에게'],
+ '마가복음 3:3':['예수께서 손 마른 사람에게 이르시되 한가운데 일어서라 하시고',''],
  '마가복음 3:4':['저희에게 이르시되 안식일에 선을 행하는 것과 악을 행하는 것, 생명을 구하는 것과 죽이는 것, 어느 것이 옳으냐 하시니 저희가 잠잠하거늘','저희: 그들 / 잠잠하거늘: 아무 말이 없거늘'],
  '마가복음 3:5':['저희 마음의 완악함을 근심하사 노하심으로 저희를 둘러 보시고 그 사람에게 이르시되 네 손을 내밀라 하시니 그가 내밀매 그 손이 회복되었더라','완악함: 고집스럽고 굳어 있음'],
  '마태복음 26:33':['베드로가 대답하여 가로되 다 주를 버릴지라도 나는 언제든지 버리지 않겠나이다',''],
+ '마태복음 26:56':['이에 제자들이 다 예수를 버리고 도망하니라',''],
  '마태복음 26:75':['이에 베드로가 예수의 말씀에 닭 울기 전에 네가 세번 나를 부인하리라 하심이 생각나서 밖에 나가서 심히 통곡하니라','부인하리라: 모른다고 할 것이다 / 통곡: 크게 욺'],
  '요한복음 20:19':['이 날 곧 안식 후 첫날 저녁 때에 제자들이 유대인들을 두려워하여 모인 곳에 문들을 닫았더니 예수께서 오사 가운데 서서 가라사대 너희에게 평강이 있을찌어다','안식 후 첫날: 일요일 / 평강: 평안, 평화'],
+ '요한복음 21:4':['날이 새어갈 때에 예수께서 바닷가에 서셨으나 제자들이 예수신줄 알지 못하는지라',''],
+ '요한복음 21:9':['육지에 올라보니 숯불이 있는데 그 위에 생선이 놓였고 떡도 있더라','떡: 빵'],
  '요한복음 21:12':['예수께서 가라사대 와서 조반을 먹으라 하시니 제자들이 주신 줄 아는 고로 당신이 누구냐 감히 묻는 자가 없더라','조반: 아침밥'],
+ '요한복음 21:13':['예수께서 가셔서 떡을 가져다가 저희에게 주시고 생선도 그와 같이 하시니라',''],
  '누가복음 15:20':['아직도 상거가 먼데 아버지가 저를 보고 측은히 여겨 달려가 목을 안고 입을 맞추니','상거: 떨어진 거리 / 저를: 그를 / 측은히: 불쌍히'],
+ '누가복음 15:28':['저가 노하여 들어가기를 즐겨 아니하거늘 아버지가 나와서 권한대','저가: 그가 / 권한대: 타이르니'],
  '누가복음 15:29':['내가 여러 해 아버지를 섬겨 명을 어김이 없거늘 내게는 염소 새끼라도 주어 나와 내 벗으로 즐기게 하신 일이 없더니','명: 명령 / 벗: 친구'],
  '누가복음 15:31':['아버지가 이르되 얘 너는 항상 나와 함께 있으니 내 것이 다 네 것이로되','']
 };
 
 /* ───────── 대본: 글을 고치려면 여기만 바꾸면 됩니다 ─────────
-   t 글 / k 종류(lock 도어록, me 나, who 인물) / by 말하는 사람 / v 성경 장절
+   t 글 / k 종류(lock 도어록, dev 점수기, me 나, who 인물) / by 말하는 사람 / v 성경 장절
    c 선택지 [글, 이동할 id] / go 다음 id / d 점수 변화 / why 내역서에 적힐 말 / met 이름을 얻은 사람
    sc 그림 / f 그림 상태(+는 덧붙이기) / card 장 제목 / word 단어장 / fx 소리 */
 const P=[
@@ -162,7 +184,7 @@ const P=[
  {sc:'table',f:'window peek',t:'창문 너머로 긴 밥상이 보인다. 다들 앉아 있는데 의자 하나가 비어 있다.'},
  {t:'의자에 이름표가 붙어 있다. 너무 멀어서 읽을 수 없다.'},
  {sc:'house',f:'',k:'lock',t:'이름을 입력하세요.',ask:1},
- {k:'lock',t:'{이름} 님, 확인되지 않은 사용자입니다. 현재 0점. 문을 열려면 100점이 필요합니다.',fx:'beep'},
+ {k:'lock',t:'확인되지 않은 사용자입니다. 문을 열려면 100점이 필요합니다.',fx:'beep'},
  {k:'me',t:'이 집, 어디서 본 것 같은데.'},
  {t:'문 앞에 섰다.',c:[['벨을 누른다','bell'],['아무 번호나 눌러 본다','num'],['문을 두드린다','knock']]},
  {id:'bell',k:'lock',t:'점수가 부족합니다.',fx:'beep',go:'steps'},
@@ -170,7 +192,8 @@ const P=[
  {id:'knock',t:'안에서 웃음소리가 잠깐 멎는다.',go:'steps'},
  {id:'steps',f:'steps',fx:'walk',t:'문 안쪽에서 발소리가 가까워진다.'},
  {f:'alarm',fx:'alarm',t:'그때 도어록이 크게 울리고 발소리는 묻혀 버린다.'},
- {f:'',k:'lock',show:1,t:'점수를 모으는 길을 안내합니다. 뒤돌아 걸어가세요.',fx:'beep'},
+ {f:'drop',fx:'click',t:'찰칵 소리와 함께, 문 옆의 손바닥만 한 화면 하나가 톡 떨어져 내 손에 들린다.'},
+ {k:'dev',show:1,t:'현재 0점. 100점을 채워 돌아오세요.',fx:'beep'},
 
  {sc:'town',f:'',ch:'1장. 빈방 없는 마을',card:'빈방 없는 마을',n:1},
  {t:'사람으로 꽉 찬 베들레헴의 밤. 여관 앞에 줄이 길다.'},
@@ -186,18 +209,19 @@ const P=[
  {id:'q1',k:'who',by:'아이',t:'나 같은 애가 들어가도 되나.',c:[['“같이 들어가 볼래?”','with'],['혼자 들어가 본다','alone']]},
  {id:'with',f:'in',d:-10,why:'아이와 같이 들어감',met:'엘단',k:'who',by:'아이',t:'문이 없으니까, 쫓아낼 사람도 없네. 난 엘단이야.',go:'out'},
  {id:'alone',t:'돌아보니 아이는 아직 입구에 서 있다.'},
- {id:'out',k:'lock',fx:'beep',t:'이곳에서는 점수를 얻을 수 없습니다. 다음 장소로 이동하세요.'},
+ {id:'out',k:'dev',fx:'beep',t:'점수 대상 아님. 다음 구간으로 이동.'},
 
  {sc:'river',f:'',ch:'2장. 두 개의 줄',card:'두 개의 줄',n:2},
  {t:'요단강가. 안내판 두 개가 서 있다.'},
  {t:'왼쪽은 “깨끗한 분 전용”, 오른쪽은 “죄를 고백하는 곳”.',c:[['왼쪽 줄에 선다','left'],['오른쪽 줄에 선다','right']]},
  {id:'left',f:'L',d:20,why:'깨끗한 분 전용 줄에 섬',t:'그늘도 있고 의자도 있다. 그런데 이 줄에는 나밖에 없다.',go:'scan'},
  {id:'right',f:'R',d:-20,why:'죄를 고백하는 줄에 섬',t:'앞사람의 등이 떨린다. 아무도 서로를 쳐다보지 않는다.'},
- {id:'scan',f:'+scan',fx:'beep',t:'오른쪽 줄에 한 사람이 조용히 서 있다. 도어록이 그를 스캔한다.'},
- {k:'lock',t:'업적 없음. 점수를 표시할 수 없습니다.',fx:'beep'},
- {f:'+water',t:'그 사람이 물로 걸어 들어가, 다른 사람들과 똑같이 세례를 받는다.'},
+ {id:'scan',f:'+scan',fx:'beep',t:'오른쪽 줄에 한 사람이 조용히 서 있다. 점수기가 그를 스캔한다.'},
+ {k:'dev',t:'업적 없음. 표시 불가.',fx:'beep'},
+ {f:'+water',v:'마태복음 3:14'},
+ {v:'마태복음 3:15'},
  {f:'+voice',fx:'chime',v:'마태복음 3:17'},
- {k:'lock',t:'오류. 근거가 되는 점수를 찾을 수 없습니다.',fx:'beep'},
+ {k:'dev',t:'오류. 근거 점수 없음.',fx:'beep'},
  {sc:'road',f:'',id:'q2',t:'며칠 뒤, 길 위. 나병에 걸린 사람이 다가오자 사람들이 우르르 물러선다.',c:[['같이 물러선다','back'],['그 자리에 그대로 서 있는다','stay']]},
  {id:'back',f:'back',d:10,why:'같이 물러섬',t:'안전하다. 그 사람 둘레에 넓은 빈자리가 생긴다.',go:'touch'},
  {id:'stay',f:'stay',d:-10,why:'피하지 않고 서 있음',met:'야긴',k:'who',by:'그 사람',t:'안 피하네요. 이름을 말해 본 지 오래됐어요. 야긴입니다.'},
@@ -206,27 +230,28 @@ const P=[
  {sc:'syn',f:'',ch:'3장. 신고하시겠습니까?',card:'신고하시겠습니까?',n:3},
  {t:'안식일의 회당. 한쪽 구석에 손이 마른 사람이 앉아 있다.'},
  {t:'사람들은 그가 아니라 예수님을 지켜보고 있다.'},
- {k:'lock',t:'규칙 위반이 예상됩니다. 신고하면 +50점.',fx:'beep'},
- {f:'mid',t:'예수님이 손이 마른 사람을 한가운데로 부르신다.'},
+ {k:'dev',t:'규칙 위반 예상. 신고 시 +50.',fx:'beep'},
+ {f:'mid',v:'마가복음 3:3'},
  {v:'마가복음 3:4'},
  {quiet:5000},
  {id:'q3',t:'아무도 대답하지 않는다.',c:[['신고한다','report'],['가만히 있는다','still'],['손 마른 사람 옆에 가서 선다','beside']]},
- {id:'report',d:50,why:'신고함',k:'lock',t:'접수되었습니다. 훌륭한 분이시군요.',fx:'beep',go:'hand'},
- {id:'still',k:'lock',t:'침묵이 기록되었습니다.',fx:'beep',go:'hand'},
+ {id:'report',d:50,why:'신고함',k:'dev',t:'신고 접수.',fx:'beep',go:'hand'},
+ {id:'still',k:'dev',t:'침묵 기록.',fx:'beep',go:'hand'},
  {id:'beside',f:'+side',d:-20,why:'옆에 가서 섬',met:'하난',k:'who',by:'그 사람',t:'다들 내 손만 보는데, 옆에 와 준 건 네가 처음이야. 난 하난.'},
  {id:'hand',v:'마가복음 3:5'},
  {t:'그가 손을 폈다 쥐었다 한다. 회당 안에서 기뻐하는 사람은 몇 없다.'},
- {k:'lock',fx:'beep',t:s=>s.score>=100?'100점입니다! 마지막 확인이 남았습니다. 충성을 증명하세요.':'점수가 부족합니다. 부족한 점수는 충성으로 채울 수 있습니다.'},
+ {k:'dev',fx:'beep',t:s=>s.score>=100?'100점 도달. 최종 확인이 남아 있습니다.':'점수 미달. 최종 확인 구간으로 이동합니다.'},
 
  {sc:'grove',f:'',ch:'4장. 도망친 밤',card:'도망친 밤',n:4},
  {t:'올리브나무 사이의 밤길. 앞서 걷던 베드로가 큰 소리로 말한다.'},
  {v:'마태복음 26:33'},
- {k:'lock',fx:'beep',t:'충성을 약속하면 보너스 점수를 드립니다.',c:[['“저도 끝까지 남을게요.”','vow'],['“솔직히 잘 모르겠어요.”','dunno']]},
+ {k:'dev',fx:'beep',t:'최종 확인. 충성 서약 시 +30.',c:[['“저도 끝까지 남을게요.”','vow'],['“솔직히 잘 모르겠어요.”','dunno']]},
  {id:'vow',d:30,why:'끝까지 남겠다고 약속함',t:'가슴이 뜨거워진다. 이번에는 진심이다.',go:'torch'},
  {id:'dunno',t:'옆 사람이 작게 말한다. “나도 그래.”'},
  {id:'torch',f:'torch',t:'횃불. 쇠붙이 소리. 사람들이 몰려온다.'},
  {hold:1},
- {f:'torch gone',zero:1,t:'모두 달아났다. 나도 달아났다.'},
+ {f:'torch gone',v:'마태복음 26:56'},
+ {fall:1},
  {sc:'wall',f:'',id:'q4',fx:'rooster',t:'새벽. 닭이 운다. 담벼락 아래에서 어떤 사람이 울고 있다.',c:[['옆에 가서 앉는다','sit'],['못 본 척 지나간다','pass']]},
  {id:'sit',f:'sit',met:'베드로',t:'얼굴을 보니 베드로다. 둘 다 아무 말도 하지 않는다.',go:'weep'},
  {id:'pass',t:'우는 소리가 오래 따라온다.'},
@@ -237,14 +262,14 @@ const P=[
  {sc:'locked',f:'',ch:'5장. 안에서 잠근 문',card:'안에서 잠근 문',n:5},
  {t:'좁은 방. 사람들이 숨을 죽이고 있다. 이번에는 자물쇠가 내 손에 있다.'},
  {locks:1,t:'자물쇠를 오른쪽 끝까지 밀어서 잠근다.'},
- {f:'lockd',k:'lock',fx:'beep',t:'외부인을 모두 차단했습니다. 안전합니다. 현재 0점.',c:[['자물쇠를 한 번 더 확인한다','check'],['문틈으로 밖을 내다본다','peek']]},
+ {f:'lockd',k:'dev',fx:'beep',t:'차단 완료. 현재 0점.',c:[['자물쇠를 한 번 더 확인한다','check'],['문틈으로 밖을 내다본다','peek']]},
  {id:'check',t:'잠겨 있다. 그런데 하나도 안심이 되지 않는다.',go:'peace'},
  {id:'peek',t:'아무도 없다. 누가 올까 봐 무섭고, 아무도 안 올까 봐 무섭다.'},
  {id:'peace',f:'+came',fx:'chime',v:'요한복음 20:19'},
  {t:'자물쇠 세 개는 그대로 잠겨 있다.'},
- {k:'lock',fx:'beep',t:'도망친 기록 1건이 있습니다. 감점을 요청하시겠습니까?'},
+ {k:'dev',fx:'beep',t:'도망친 기록 1건. 감점을 요청하시겠습니까?'},
  {quiet:2600},
- {k:'lock',fx:'beep',t:'응답이 없습니다. 응답이 없습니다.',c:[['고개를 든다','up'],['고개를 숙이고 있는다','down']]},
+ {k:'dev',fx:'beep',t:'응답 없음.',c:[['고개를 든다','up'],['고개를 숙이고 있는다','down']]},
  {id:'up',t:'그분이 나를 보고 계신다.',go:'w4'},
  {id:'down',t:'바닥에 그분의 발이 보인다. 가지 않고 서 계신다.'},
  {id:'w4',blank:1},
@@ -253,40 +278,41 @@ const P=[
  {sc:'boat',f:'',ch:'6장. 숯불 아침밥',card:'숯불 아침밥',n:6},
  {t:'디베랴 바다의 배 위. 베드로는 다시 그물을 잡았다. 나도 그 옆에 있다.'},
  {net:1},
- {f:'dawn shore',t:'날이 밝아 온다. 바닷가에 누가 서 있다. 누구인지 아직 모른다.'},
+ {f:'dawn shore',v:'요한복음 21:4'},
  {fx:'splash',t:'그분의 말대로 그물을 던지자 갑자기 무거워진다. 베드로가 먼저 바다로 뛰어든다.'},
- {sc:'fire',f:'',t:'뭍에 올라오니 숯불이 피워져 있다. 생선이 놓여 있고 떡도 있다.'},
+ {sc:'fire',f:'',v:'요한복음 21:9'},
  {hide:1,v:'요한복음 21:12',c:[['먹는다','eat']]},
  {id:'eat',f:'eat',quiet:10000},
+ {v:'요한복음 21:13'},
 
  {sc:'home',f:'',ch:'7장. 다시 그 집 앞',card:'다시 그 집 앞',n:7},
  {t:'처음의 그 집이 멀리 보인다. 비는 그쳤다.'},
- {t:'손에는 도어록에서 떨어져 나온 화면이 들려 있다.'},
- {k:'lock',fx:'beep',t:'현재 0점. 문을 열려면 100점이 필요합니다.',c:[['그래도 번호를 눌러 본다','press'],['화면을 뒤집어 본다','flip'],['그냥 돌아선다','turn']]},
- {id:'press',k:'lock',fx:'beep',t:'연결된 문이 없습니다.',go:'bill'},
- {id:'flip',t:'뒤에 전선이 하나도 없다. 처음부터 아무 데도 연결돼 있지 않았다.',go:'bill'},
- {id:'turn',t:'돌아서는데, 손에 든 화면이 저절로 켜진다.'},
- {id:'bill',receipt:1,k:'lock',fx:'beep',t:'그동안의 점수 내역입니다.'},
+ {t:'손에는 첫날 밤 받아 든 점수기가 그대로 들려 있다.'},
+ {k:'dev',fx:'beep',t:'현재 0점. 문을 열려면 100점이 필요합니다.',c:[['그래도 번호를 눌러 본다','press'],['점수기를 뒤집어 본다','flip'],['그냥 돌아선다','turn']]},
+ {id:'press',k:'dev',fx:'beep',t:'연결된 문 없음.',go:'bill'},
+ {id:'flip',t:'뒤집어 보니 전선도, 통신 부품도 없다. 처음부터 아무 문에도 연결돼 있지 않았다.',go:'bill'},
+ {id:'turn',t:'돌아서는데, 손에 든 점수기가 저절로 켜진다.'},
+ {id:'bill',receipt:1,k:'dev',fx:'beep',t:'점수 내역.'},
  {fx:'walk',t:'그때 발소리가 들린다. 첫날 밤, 문 안쪽에서 들었던 그 발소리다.'},
  {id:'run',f:'father',fx:'walk',t:'누군가 문 밖으로 나와 이쪽으로 달려온다.'},
  {v:'누가복음 15:20'},
  {blank:1},
  {word:'구원',key:'saved',t:'100점을 채워 문을 여는 것.'},
  {f:'+bro',t:'집에서 음악 소리가 들린다. 마당에 한 사람이 팔짱을 끼고 서 있다. 이 집의 맏아들이다.'},
- {t:'맏아들은 들어가려 하지 않는다. 아버지는 그에게도 나오셨다.'},
+ {v:'누가복음 15:28'},
  {v:'누가복음 15:29'},
  {v:'누가복음 15:31'},
  {t:'맏아들은 대답하지 않는다. 문은 열려 있다. 아버지는 아직 밖에 서 계신다.',c:[['들어간다','enter'],['조금 더 서 있는다','wait']]},
- {id:'enter',sc:'table',f:'',t:'긴 밥상에 다들 앉아 있다.',go:'bread'},
+ {id:'enter',sc:'table',f:'',go:'seats',t:'긴 밥상에 다들 앉아 있다.'},
  {id:'wait',sc:'table',f:'window',t:'창문 너머로 같은 밥상이 보인다. 아버지도 들어가지 않고 옆에 서 계신다.'},
- {id:'bread',t:'바닷가에서 아침을 차려 주신 분이 가운데서 빵을 건네신다.'},
- {seats:1,t:'오는 길에 만난 사람들도 앉아 있다.'},
- {f:'+named',fx:'chime',t:'의자 하나가 비어 있다. 첫날 밤에 읽지 못한 이름표가 이제 보인다. {이름}, 내 이름이다.'},
+ {id:'seats',seats:1,t:'오는 길에 만난 사람들도 앉아 있다.'},
+ {f:'+named',fx:'chime',t:s=>/window/.test(s.f)?'빈자리 하나에 내 이름이 적혀 있다.':'긴 밥상 끝자리에 문 밖까지 달려 나왔던 분이 말없이 앉아 계시고, 빈자리 하나에 내 이름이 적혀 있다.'},
+ {t:'첫날 밤, 창문 너머로 읽지 못한 그 이름표다.'},
  {t:'누가복음은 맏아들이 들어갔는지 말해 주지 않습니다. 당신은 지금 어디에 서 있나요?'},
  {end:1}
 ];
-/* 밥상에 앉은 사람: [이름, 만난 곳, 지나쳤을 때 이름, 지나쳤을 때 설명] */
-const FOLK=[['엘단','마구간 입구에서'],['야긴','길 위에서'],['하난','회당에서'],['베드로','담벼락 아래에서','베드로','말을 걸지 않음']];
+/* 밥상에 앉은 사람: [이름, 만난 곳, 지나쳤을 때 적히는 말, 그때 작은 글씨] */
+const FOLK=[['엘단','마구간 입구에서','이름을 모르는 사람','마구간 입구에서'],['야긴','길 위에서','이름을 모르는 사람','길 위에서'],['하난','회당에서','이름을 모르는 사람','회당에서'],['베드로','담벼락 아래에 함께 앉음','담벼락 아래에서 울던 사람','']];
 const at=id=>P.findIndex(p=>p.id===id);
 
 /* ───────── 그림 ───────── */
@@ -326,9 +352,9 @@ house:()=>wrap(grad('s','#151a27','#343847')+grad('w','#f2c960','#c17f2e')+grad(
 <path fill="url(#w)" d="M184 218H216V312H184Z"/>
 <clipPath id="pane"><path d="M184 218H216V312H184Z"/></clipPath><g clip-path="url(#pane)"><g class="who" fill="#4a2d12"><circle cx="200" cy="247" r="9"/><path d="M185 314C184 276 190 259 200 259S216 276 215 314Z"/></g></g>
 <path d="M200 218V312" stroke="#33291d" stroke-width="2"/>
-<rect x="220" y="260" width="8" height="24" rx="2.500" fill="#0a0b0e" stroke="#565b67" stroke-width=".8"/><circle class="led" cx="224" cy="266" r="2.200" fill="#ff5a4a"/>
+<rect x="220" y="258" width="8" height="28" rx="2.500" fill="#0a0b0e" stroke="#565b67" stroke-width=".8"/><g class="hdrop"><rect x="221.500" y="262" width="5" height="9" rx="1" fill="#cfd8e6"/></g><circle class="led" cx="224" cy="279" r="2" fill="#ff5a4a"/>
 <path fill="#e3b341" opacity=".55" d="M170 331H230V334H170Z"/>
-${me(200,414,.92,'#e3b341')}
+${me(200,414,.92,'#e3b341')}<g class="x xdrop"><rect x="214" y="362" width="11" height="17" rx="2" fill="#0a0b0e" stroke="#cfd8e6"/><rect x="216" y="365" width="7" height="8" fill="#cfd8e6"/></g>
 <path class="rain" d="${drops}" stroke="#aab4c8" stroke-width="1" opacity=".42" fill="none"/>`),
 
 town:()=>wrap(grad('s','#131828','#3a3d55')+grad('w','#f2c960','#b9782b')+grad('g','#2b2620','#121419')+glow('h','#e3b341',.5),`
@@ -476,7 +502,7 @@ ${me(156,414,.96,'#fff0bf')}<rect x="172" y="362" width="9" height="16" rx="2" f
 table:()=>wrap(grad('r','#5a3f27','#2a1d15')+grad('t','#a0713c','#5b3d20')+glow('h','#ffdf94',.85),`
 <path fill="url(#r)" d="M-200-200h800v620h-800Z"/><path fill="#20160f" d="M-200-200H600V44H-200Z"/><path stroke="#170f0a" stroke-width="9" d="M-200 48H600"/>
 <circle class="lamp" cx="200" cy="186" r="190" fill="url(#h)"/><path d="M200 48V120" stroke="#170f0a" stroke-width="2.500"/><path fill="#170f0a" d="M186 120H214L220 130H180Z"/><path fill="#fff0bf" d="M184 130H216L211 156H189Z"/>
-${man(76,304,.72,'#2c1d13',{rim:'#ffdf94'})}${man(136,300,.92,'#33231a',{rim:'#ffdf94'})}<g class="hpeek">${lord(200,302,1)}</g><g class="x xpeek">${man(200,302,.98,'#2c1d13',{rim:'#ffdf94'})}</g>${man(264,300,.92,'#33231a',{rim:'#ffdf94',flip:1})}${man(324,304,.96,'#2c1d13',{rim:'#ffdf94',flip:1})}
+${man(68,304,.72,'#2c1d13',{rim:'#ffdf94'})}${man(110,300,.9,'#33231a',{rim:'#ffdf94'})}${man(156,300,.9,'#2c1d13',{rim:'#ffdf94'})}<g class="hpeek">${lord(206,302,1)}</g><g class="x xpeek">${man(206,302,.98,'#2c1d13',{rim:'#ffdf94'})}${man(306,302,.98,'#33231a',{rim:'#ffdf94',flip:1})}</g>${man(256,300,.92,'#33231a',{rim:'#ffdf94',flip:1})}<g class="hwin hpeek">${man(308,304,1.080,'#6b4326',{rim:'#fff0bf',flip:1})}</g>
 <path fill="url(#t)" d="M36 286H364L396 338H4Z"/><path fill="#3f2915" d="M4 338H396V350H4Z"/><path fill="#2a1b0f" d="M22 350H36V414H22ZM364 350H378V414H364Z"/>
 <g fill="#e8cf9c"><ellipse cx="92" cy="308" rx="16" ry="6"/><ellipse cx="152" cy="306" rx="16" ry="6"/><ellipse cx="250" cy="306" rx="16" ry="6"/><ellipse cx="312" cy="308" rx="16" ry="6"/></g><g fill="#c98a45"><ellipse cx="92" cy="305" rx="9" ry="5"/><ellipse cx="152" cy="303" rx="9" ry="5"/><ellipse cx="250" cy="303" rx="9" ry="5"/><ellipse cx="312" cy="305" rx="9" ry="5"/><path d="M184 312C184 300 218 300 218 312Z"/></g><ellipse cx="200" cy="328" rx="18" ry="6.500" fill="#f4e3ba"/>
 <path fill="#3a2716" d="M166 350H234V396H166ZM166 396H174V420H166ZM226 396H234V420H226Z"/><rect x="152" y="358" width="96" height="26" rx="3" fill="#f4f0e8"/><text id="seat" class="x xname" x="200" y="376" text-anchor="middle" font-size="14" font-weight="700" fill="#17130a" font-family="Noto Sans KR,sans-serif"></text>
@@ -494,6 +520,7 @@ const beep=()=>{tone(1180,0,.12,.05);tone(1570,.13,.18,.05)};
 const alarm=()=>{for(let i=0;i<5;i++)tone(i%2?980:1320,i*.16,.15,.06,'square')};
 const walk=()=>{for(let i=0;i<5;i++)tone(72,i*.48,.16,.1+i*.05,'triangle')};
 const FX={beep,alarm,walk,
+ click(){tone(2100,0,.03,.09,'square');tone(900,.05,.05,.08,'square');tone(240,.34,.07,.09,'triangle')},
  chime(){[523,659,784].forEach((f,i)=>tone(f,i*.22,1.4,.045))},
  splash(){for(let i=0;i<14;i++)tone(260+Math.random()*500,i*.03,.12,.03,'triangle')},
  rooster(){if(!on||!ac)return;const o=ac.createOscillator(),v=ac.createGain(),n=ac.currentTime+.3;o.type='sawtooth';[[0,520],[.16,780],[.3,640],[.42,980],[.9,900],[1.3,560]].forEach(([t,f],i)=>i?o.frequency.linearRampToValueAtTime(f,n+t):o.frequency.setValueAtTime(f,n));v.gain.setValueAtTime(0,n);v.gain.linearRampToValueAtTime(.03,n+.08);v.gain.setValueAtTime(.03,n+1);v.gain.linearRampToValueAtTime(.0001,n+1.35);o.connect(v).connect(ac.destination);o.start(n);o.stop(n+1.4)}};
@@ -501,14 +528,14 @@ const sound=v=>{on=v;try{if(on&&!ac){ac=new(window.AudioContext||window.webkitAu
 $('snd').textContent=on?'소리 끄기':'소리 켜기';$('snd').setAttribute('aria-pressed',on)};
 
 /* ───────── 진행 ───────── */
-const KEY='house-without-door-v3';
+const KEY='house-without-door-v4';
 const newKey=()=>{try{return [...crypto.getRandomValues(new Uint8Array(20))].map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return ''}};
-const fresh=()=>({i:-1,sc:'house',f:'',ch:'',score:0,show:false,name:'',met:[],words:{},wait:[],key:newKey(),log:[]});
+const fresh=()=>({i:-1,sc:'house',f:'',ch:'',score:0,show:false,name:'',met:[],words:{},wait:[],key:newKey(),log:[],faded:false});
 let S=fresh(),lockT=0,drawn='',timer=0;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const load=()=>{try{const s=JSON.parse(localStorage.getItem(KEY));return s&&P[s.i]?{...fresh(),...s}:null}catch(e){return null}};
 const paint=()=>{if(drawn!==S.sc){$('art').innerHTML=ART[S.sc]();drawn=S.sc}const g=$('art').firstChild,st=$('seat');if(st)st.textContent=S.name;requestAnimationFrame(()=>g.setAttribute('class',S.f||''));mood()};
-const hud=()=>{$('top').hidden=S.i<0;$('chap').textContent=S.ch;$('score').hidden=!S.show;$('num').textContent=S.score+'점'};
+const hud=()=>{$('top').hidden=S.i<0;$('chap').textContent=S.ch;$('score').hidden=!S.show;$('score').classList.toggle('gone',S.faded);$('num').textContent=S.score+'점'};
 const btn=(x,fn,c)=>{const b=el('button',c,x);b.type='button';b.onclick=e=>{e.stopPropagation();fn()};return b};
 const put=(say,acts)=>{const s=$('say');s.classList.remove('in');s.replaceChildren(...say);s.scrollTop=0;void s.offsetWidth;s.classList.add('in');$('acts').replaceChildren(...acts)};
 const fill=t=>(typeof t==='function'?t(S):t).replace('{이름}',S.name||'손님');
@@ -523,30 +550,43 @@ async function send(){if(!SEND||busy||!S.wait.length)return;busy=true;const s=S;
 function go(i){
   const p=P[i];if(!p)return;clearTimeout(timer);
   S.i=i;if(p.sc)S.sc=p.sc;if(p.f!=null)S.f=p.f[0]==='+'?(S.f+' '+p.f.slice(1)).trim():p.f;if(p.ch)S.ch=p.ch;
-  if(p.show)S.show=true;if(p.hide)S.show=false;
-  if(p.d){S.log.push([p.why,p.d]);S.score=Math.max(0,S.score+p.d);const d=$('delta');d.textContent=(p.d>0?'+':'−')+Math.abs(p.d);d.classList.remove('go');void d.offsetWidth;d.classList.add('go')}
-  let from=0;if(p.zero){from=S.score;S.score=0;S.log.push(['도망침',0])}
+  if(p.show)S.show=true;if(p.hide)S.faded=true;
+  if(p.d){S.log.push([p.why,p.d]);S.score=Math.max(0,S.score+p.d)}
+  let from=0;if(p.fall){from=S.score;S.score=0;S.log.push(['도망침',0])}
   if(p.met&&!S.met.includes(p.met))S.met.push(p.met);
   if(p.fx)FX[p.fx]();
-  save();draw();send();if(from)fall(from)}
-function fall(n){const i=S.i,t=Date.now(),f=()=>{const k=Math.min(1,(Date.now()-t)/1400);$('num').textContent=Math.round(n*(1-k))+'점';if(k<1&&S.i===i)setTimeout(f,40);else $('num').textContent=S.score+'점'};f()}
-const stops=p=>p.c||p.ask||p.end||p.word||p.hold||p.locks||p.net||p.quiet;
+  save();draw();send();if(p.fall)fall(from)}
+/* 화면 한가운데 점수. 등불색(노랑)과 초록·빨강은 쓰지 않습니다(정답·오답처럼 보이지 않게) */
+const big=(x,c)=>{const b=$('big');b.replaceChildren(el('b',c,x));b.hidden=false;$('game').classList.add('hush')};
+const bigOff=()=>{$('big').hidden=true;$('game').classList.remove('hush')};
+const later=(f,ms)=>{clearTimeout(timer);timer=setTimeout(f,ms)};
+function pick(id){const p=P[at(id)],d=p.d;if(!d)return go(at(id));
+  const was=S.score,done=()=>{bigOff();go(at(id));if(was===0&&d<0){const n=$('score');n.classList.remove('nudge');void n.offsetWidth;n.classList.add('nudge')}};
+  $('acts').querySelectorAll('button').forEach(b=>b.disabled=true);
+  big((d>0?'+':'−')+Math.abs(d),d>0?'up':'down');if(d>0)tone(1500,.2,.05,.07,'square');
+  later(()=>{if(was<100&&was+d===100){big('100','full');tone(1500,0,.05,.07,'square');tone(1500,.12,.05,.07,'square');later(done,1500)}else done()},1400)}
+function fall(n){const end=()=>later(()=>{bigOff();on1()},1300),t=Date.now();
+  const zero=()=>{big('0','zero');$('num').textContent='0점';tone(55,0,.5,.2,'triangle');end()};
+  if(!n)return zero();
+  const f=()=>{const k=Math.min(1,(Date.now()-t)/1500),v=Math.round(n*(1-k*k*(3-2*k)));if(k>=1)return zero();if($('big').hidden)big(v,'roll');else $('big').firstChild.textContent=v;$('num').textContent=v+'점';later(f,45)};f()}
+const stops=p=>p.c||p.ask||p.end||p.word||p.hold||p.locks||p.net||p.quiet||p.fall;
 function next(){const p=P[S.i];if(!p||stops(p)||!ready())return;on1()}
 function on1(){const p=P[S.i];go(p.go?at(p.go):S.i+1)}
 function restart(){const n=S.name;S=fresh();S.name=n;go(0)}
 
 function draw(){
-  hud();paint();const p=P[S.i];$('game').classList.toggle('long',!!(p&&p.end));
+  hud();paint();const p=P[S.i];$('game').classList.toggle('long',!!(p&&p.end));$('game').classList.toggle('dim',!!(p&&p.blank));
   if(!p)return title();
   if(p.end)return ending();
   if(p.card)return put([el('p','by',p.n+'장'),el('h2','',p.card)],[btn('눌러서 계속',next,'next')]);
   if(p.word)return word(p);
   if(p.quiet){put([],[]);timer=setTimeout(on1,p.quiet);return}
   if(p.blank)return put([],[btn('눌러서 계속',next,'next')]);
+  if(p.fall){put([],[]);return}
   if(p.hold)return hold();
   if(p.net)return net();
   const box=el('div',p.v?'verse':p.k||'');
-  const by=p.k==='lock'?'도어록':p.k==='me'?(S.name||'나'):p.k==='who'?p.by:'';
+  const by=p.k==='lock'?'도어록':p.k==='dev'?'점수기':p.k==='me'?(S.name||'나'):p.k==='who'?p.by:'';
   if(by)box.append(el('div','by',by));
   box.append(el('p','',p.v?V[p.v][0]:fill(p.t)));
   if(p.receipt)box.append(bill());
@@ -555,7 +595,7 @@ function draw(){
   if(p.ask)acts=[nameForm()];
   else if(p.locks)acts=[locks()];
   else if(p.seats)acts=[seats(),btn('눌러서 계속',next,'next')];
-  else if(p.c)acts=p.c.map(([x,id])=>btn(x,()=>{if(ready())go(at(id))}));
+  else if(p.c)acts=p.c.map(([x,id])=>btn(x,()=>{if(ready())pick(id)}));
   else acts=[btn('눌러서 계속',next,'next')];
   put([box],acts)}
 
@@ -583,15 +623,15 @@ function locks(){const w=el('div','locks');let n=0;['첫째 자물쇠','둘째 �
     i.onchange=()=>{if(!i.disabled)i.value=0};l.append(t,i);w.append(l)});return w}
 
 function seats(){const w=el('div','seats');FOLK.forEach(([n,where,no,why])=>{const k=S.met.includes(n),b=el('div',k?'know':'');
-    b.append(el('span','',k?n:no||'이름을 모르는 사람'),el('small','',k?where:why||where));w.append(b)});return w}
+    b.append(el('span','',k?n:no));const m=k?where:why;if(m)b.append(el('small','',m));w.append(b)});return w}
 
-/* 도어록 내역서: 고른 것과 점수, 그리고 쓰인 곳 */
+/* 점수기 내역: 고른 것과 점수, 그리고 쓰인 곳 */
 function bill(){const w=el('div','bill'),row=(a,b,c)=>{const d=el('div',c);d.append(el('span','',a),el('b','',b));w.append(d)};
   S.log.forEach(([a,d])=>row(a,d?(d>0?'+':'−')+Math.abs(d):'모두 사라짐'));row('문을 여는 데 쓰인 점수','없음','sum');return w}
 
 function title(){
   const old=load(),a=[];
-  if(old)a.push(btn('이어서 하기',()=>{S=old;draw();send()},'main'));
+  if(old)a.push(btn('이어서 하기',()=>{S=old;draw();send();if(P[S.i].fall)fall(0)},'main'));
   const begin=v=>()=>{sound(v);S=fresh();go(0)};
   a.push(btn(old?'처음부터, 소리 켜고':'소리 켜고 시작 (이어폰 추천)',begin(true),old?'':'main'),btn(old?'처음부터, 조용히':'조용히 시작',begin(false)));
   $('acts').replaceChildren(...a)}
