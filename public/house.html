@@ -107,9 +107,10 @@ h3{font-family:var(--serif);font-size:28px;line-height:1.2;margin:0}
 .locks .on{color:var(--ivory)}.locks .on input::-webkit-slider-thumb{background:var(--ivory)}.locks .on input::-moz-range-thumb{background:var(--ivory)}
 #acts .hold{justify-self:center;text-align:center;font-weight:700;transition:width .25s,font-size .25s,min-height .25s}
 .seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.seats>div{border:1px solid var(--line);border-radius:12px;background:var(--panel);min-height:56px;font-size:16px;line-height:1.35;padding:8px 12px}
+#acts .seats button{border:1px solid var(--line);border-radius:12px;background:var(--panel);min-height:56px;font-size:16px;line-height:1.35;padding:8px 12px}
 .seats small{display:block;font-size:13px;color:var(--soft)}
-.seats>div{color:var(--soft)}.seats .know{border-color:#5a5d66;color:var(--ivory)}
+#acts .seats button{color:var(--soft)}#acts .seats .know{border-color:#5a5d66;color:var(--ivory)}#acts .seats button[aria-pressed=true]{background:#2a2e39;border-color:#a9adb8}
+#say .recall{animation:fade .5s ease-out;min-height:88px}
 .bill{margin:8px 0 0;font-size:15px;line-height:1.5}.bill div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.bill b{white-space:nowrap}.bill .sum{border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-weight:700;color:var(--ivory)}
 #game.long{grid-template-rows:22% minmax(0,1fr)}
 #game.long #panel{min-height:0}
@@ -322,8 +323,14 @@ const P=[
  {t:s=>'누가복음은 맏아들이 들어갔는지 말해 주지 않습니다. '+(/window/.test(s.f)?'당신은 지금 어디에 서 있나요?':'그는 아직 마당에 서 있습니다. 뭐라고 말해 주고 싶나요?')},
  {end:1}
 ];
-/* 밥상에 앉은 사람: [이름, 만난 곳, 지나쳤을 때 적히는 말, 그때 작은 글씨] */
-const FOLK=[['엘단','마구간 입구에서','이름을 모르는 사람','마구간 입구에서'],['야긴','길 위에서','이름을 모르는 사람','길 위에서'],['하난','회당에서','이름을 모르는 사람','회당에서'],['베드로','담벼락 아래에 함께 앉음','담벼락 아래에서 울던 사람','']];
+/* 밥상에 앉은 사람. 누르면 그때 장면이 한 줄 나옴(돌아가서 다시 고르게 하지 않음)
+   yes 이름을 얻었을 때 / no 지나쳤을 때 : [적히는 말, 작은 글씨, 누르면 나오는 글] */
+const FOLK=[
+ {n:'엘단',yes:['엘단','마구간 입구에서','“문이 없으니까, 쫓아낼 사람도 없네.”'],no:['이름을 모르는 사람','마구간 입구에서','발끝만 보며 서 있던 아이. 나는 혼자 들어갔다.']},
+ {n:'야긴',yes:['야긴','길 위에서','“안 피하네요. 이름을 말해 본 지 오래됐어요.”'],no:['이름을 모르는 사람','길 위에서','모두가 물러섰던 사람. 나도 물러섰다.']},
+ {n:'하난',yes:['하난','회당에서','“다들 내 손만 보는데, 옆에 와 준 건 네가 처음이야.”'],no:['이름을 모르는 사람','회당에서','손이 마른 사람. 나는 그 곁에 가지 않았다.']},
+ {n:'베드로',yes:['베드로','담벼락 아래에 함께 앉음','둘 다 아무 말도 하지 않았다.'],no:['담벼락 아래에서 울던 사람','','울고 있던 사람. 나는 못 본 척 지나갔다.']}
+];
 const at=id=>P.findIndex(p=>p.id===id);
 
 /* ───────── 그림 ───────── */
@@ -586,7 +593,7 @@ function fall(n){const end=()=>later(()=>{bigOff();on1()},1300),t=Date.now();
   const zero=()=>{big('0','zero');$('num').textContent='0점';tone(55,0,.5,.2,'triangle');end()};
   if(!n)return zero();
   const f=()=>{const k=Math.min(1,(Date.now()-t)/1500),v=Math.round(n*(1-k*k*(3-2*k)));if(k>=1)return zero();if($('big').hidden)big(v,'roll');else $('big').firstChild.textContent=v;$('num').textContent=v+'점';later(f,45)};f()}
-const stops=p=>p.c||p.ask||p.end||p.word||p.hold||p.locks||p.net||p.quiet||p.fall;
+const stops=p=>p.c||p.ask||p.end||p.word||p.hold||p.locks||p.net||p.quiet||p.fall||p.seats;
 function next(){const p=P[S.i];if(!p||stops(p)||!ready())return;on1()}
 function on1(){const p=P[S.i];go(p.go?at(p.go):S.i+1)}
 function restart(){const n=S.name;S=fresh();S.name=n;go(0)}
@@ -607,11 +614,12 @@ function draw(){
   if(by)box.append(el('div','by',by));
   box.append(el('p','',p.v?V[p.v][0]:fill(p.t)));
   if(p.receipt)box.append(bill());
+  if(p.seats)box.classList.add('recall'),box.append(el('p','note','아래에서 한 사람씩 누르면 그때가 떠오른다.'));
   if(p.v){box.append(el('cite','',p.v+' ('+BIBLE+')'));if(V[p.v][1])box.append(el('small','',V[p.v][1]))}
   let acts;
   if(p.ask)acts=[nameForm()];
   else if(p.locks)acts=[locks()];
-  else if(p.seats)acts=[seats(),btn('눌러서 계속',next,'next')];
+  else if(p.seats)acts=[seats(),btn('눌러서 계속',()=>ready()&&on1(),'next')];
   else if(p.c)acts=p.c.map(([x,id])=>btn(x,()=>{if(ready())pick(id)}));
   else acts=[btn('눌러서 계속',next,'next')];
   put([box],acts);if(!p.ask&&!p.locks)gate()}
@@ -639,8 +647,10 @@ function locks(){const w=el('div','locks');let n=0;['첫째 자물쇠','둘째 �
     i.oninput=()=>{if(+i.value<88||i.disabled)return;i.value=100;i.disabled=true;l.className='on';t.textContent='잠겼다';tone(190,0,.09,.14,'square');tone(120,.07,.12,.14,'square');if(++n===3){lockT=Date.now()+700;setTimeout(()=>P[S.i].locks&&on1(),900)}};
     i.onchange=()=>{if(!i.disabled)i.value=0};l.append(t,i);w.append(l)});return w}
 
-function seats(){const w=el('div','seats');FOLK.forEach(([n,where,no,why])=>{const k=S.met.includes(n),b=el('div',k?'know':'');
-    b.append(el('span','',k?n:no));const m=k?where:why;if(m)b.append(el('small','',m));w.append(b)});return w}
+function seats(){const w=el('div','seats');FOLK.forEach(f=>{const k=S.met.includes(f.n),[a,m,t]=k?f.yes:f.no;
+  const b=btn('',()=>{w.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    const d=el('div','recall');d.append(el('div','by',m?a+' · '+m:a),el('p','',t));$('say').replaceChildren(d)},k?'know':'');
+  b.setAttribute('aria-pressed',false);b.append(el('span','',a));if(m)b.append(el('small','',m));w.append(b)});return w}
 
 /* 점수기 내역: 고른 것과 점수, 그리고 쓰인 곳 */
 function bill(){const w=el('div','bill'),row=(a,b,c)=>{const d=el('div',c);d.append(el('span','',a),el('b','',b));w.append(d)};
