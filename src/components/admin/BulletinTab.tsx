@@ -26,7 +26,7 @@ import { UserProfile } from '../../lib/mockData'
 import {
   BulletinContent, BulletinOrderItem, BulletinNewsItem,
   EMPTY_BULLETIN_CONTENT, normalizeBulletinContent,
-  parseVersesFromText, buildServingMonths,
+  parseVersesFromText, scriptureRefsLine, buildServingMonths,
   makeServingMonth, nextServingDate, ymOf, MEAL_OPTIONS,
   rollServingForDate, servingMonthsMatchDate,
   prayerLeaderForDate, applyPrayerLeaderToOrder,
@@ -107,7 +107,8 @@ export default function BulletinTab({ currentUser, allUsers, showToast }: Bullet
   /** 미리보기에 실제로 걸린 글씨 배율 — 미리보기 아래 안내에 씁니다 */
   const [fit, setFit] = useState<BulletinFit | null>(null)
   const [open, setOpen] = useState<Record<string, boolean>>({ cover: true })
-  const [versePaste, setVersePaste] = useState('')
+  const [versePaste, setVersePaste] = useState({ verses: '', verses2: '' })
+  const [secondOpen, setSecondOpen] = useState(false)
 
   // 자동 저장 상태 — 자세한 설명은 아래 '저장' 부분에 있습니다.
   const [autosave, setAutosave] = useState<AutosaveState>('idle')
@@ -158,6 +159,7 @@ export default function BulletinTab({ currentUser, allUsers, showToast }: Bullet
       setContent(loaded)
       setStatus(loadedStatus)
       setAutosave('idle')
+      setSecondOpen(false)
       setLoadedFor(dateStr)
     }
 
@@ -239,6 +241,8 @@ export default function BulletinTab({ currentUser, allUsers, showToast }: Bullet
       sermon: { ...prev.sermon, title: '', sub: '' },
       scriptureRef: '',
       verses: [],
+      scriptureRef2: '',
+      verses2: [],
       servingMonths: rolled.servingMonths,
       // 대표기도 배정은 달마다 정해지므로 그대로 가져옵니다(자리만 옮겨서).
       prayerAssignments: rolled.prayerAssignments.map(a => ({ ...a, notifiedAt: undefined })),
@@ -273,7 +277,7 @@ export default function BulletinTab({ currentUser, allUsers, showToast }: Bullet
         date: snap.dateStr,
         title: snap.content.sermon.title,
         preacher: snap.content.sermon.by,
-        passage: snap.content.scriptureRef,
+        passage: scriptureRefsLine(snap.content),
         summary: snap.content.messageTitle.replace(/\n/g, ' '),
         imageUrls: snap.imageUrls,   // 사진으로 올린 주보를 지우지 않습니다
         content: snap.content,
@@ -614,6 +618,81 @@ export default function BulletinTab({ currentUser, allUsers, showToast }: Bullet
   const prayerUserIdAt = (mi: number, ri: number) =>
     content.prayerAssignments.find(a => a.monthIndex === mi && a.rowIndex === ri)?.userId || ''
 
+  /** 본문 하나(위치 · 붙여넣기 · 절 목록)를 고치는 칸. 첫 번째·두 번째 본문이 함께 씁니다. */
+  const passageEditor = (
+    refKey: 'scriptureRef' | 'scriptureRef2',
+    versesKey: 'verses' | 'verses2',
+  ) => (
+    <>
+      <div>
+        <label htmlFor={`${formId}-${refKey}`} className="block text-2xs font-bold text-gray-500 mb-1">본문</label>
+        <input id={`${formId}-${refKey}`} className={inputCls + ' w-full'} value={content[refKey]} placeholder={refKey === 'scriptureRef' ? '요한복음 3:1-12' : '시편 23:1-6'}
+          onChange={e => patch({ [refKey]: e.target.value })} />
+      </div>
+
+      <div className="p-2.5 bg-gray-50 rounded-xl space-y-1.5">
+        <label htmlFor={`${formId}-${versesKey}-paste`} className="block text-2xs font-bold text-gray-500">
+          본문 붙여넣기 — 절 번호가 붙어 있으면 그대로, 없으면 한 줄에 한 절
+        </label>
+        <textarea id={`${formId}-${versesKey}-paste`}
+          className={inputCls + ' w-full bg-white leading-relaxed'}
+          rows={4}
+          value={versePaste[versesKey]}
+          placeholder={'1 바리새인 중에 니고데모라 하는 사람이 있으니…\n2 그가 밤에 예수께 와서 이르되…'}
+          onChange={e => setVersePaste(p => ({ ...p, [versesKey]: e.target.value }))}
+        />
+        <button
+          className={addBtn}
+          onClick={() => {
+            const parsed = parseVersesFromText(versePaste[versesKey])
+            if (parsed.length === 0) { showToast('⚠️ 나눌 본문이 없습니다'); return }
+            patch({ [versesKey]: parsed })
+            setVersePaste(p => ({ ...p, [versesKey]: '' }))
+            showToast(`📖 ${parsed.length}절로 나눴습니다`)
+          }}
+        >
+          <Plus size={12} /> 절 나누기 ({parseVersesFromText(versePaste[versesKey]).length}절)
+        </button>
+      </div>
+
+      <div className="space-y-1.5">
+        {content[versesKey].map((v, i) => (
+          <div key={i} className="flex items-start gap-1.5">
+            <input
+              className={inputCls + ' w-11 shrink-0 text-center'}
+              value={v.n}
+              inputMode="numeric"
+              onChange={e => patchFrom(c => ({ [versesKey]: c[versesKey].map((x, j) => j === i ? { ...x, n: Number(e.target.value) || x.n } : x) }))}
+            />
+            <textarea
+              className={inputCls + ' flex-1 basis-0 leading-relaxed'}
+              rows={2}
+              value={v.t}
+              onChange={e => patchFrom(c => ({ [versesKey]: c[versesKey].map((x, j) => j === i ? { ...x, t: e.target.value } : x) }))}
+            />
+            <button className={miniBtn} onClick={() => patchFrom(c => ({ [versesKey]: c[versesKey].filter((_, j) => j !== i) }))} aria-label="삭제">
+              <Trash2 size={13} />
+            </button>
+          </div>
+        ))}
+        <button className={addBtn} onClick={() => patchFrom(c => ({ [versesKey]: [...c[versesKey], { n: c[versesKey].length + 1, t: '' }] }))}>
+          <Plus size={12} /> 절 추가
+        </button>
+      </div>
+    </>
+  )
+
+  /** 적어 둔 것이 있거나, [두 번째 본문 추가]를 눌렀으면 칸을 펼칩니다 */
+  const hasSecondPassage = secondOpen || Boolean(content.scriptureRef2) || content.verses2.length > 0
+
+  const removeSecondPassage = () => {
+    const filled = content.scriptureRef2.trim() || content.verses2.length > 0 || versePaste.verses2.trim()
+    if (filled && !window.confirm('두 번째 본문을 지울까요?')) return
+    patch({ scriptureRef2: '', verses2: [] })
+    setVersePaste(p => ({ ...p, verses2: '' }))
+    setSecondOpen(false)
+  }
+
   return (
     <div className="space-y-3 text-xs">
       {/* ── 상단 : 주일 선택 · 상태 · 저장 ── */}
@@ -768,63 +847,24 @@ export default function BulletinTab({ currentUser, allUsers, showToast }: Bullet
       ))}
 
       {/* ── ③ 성경말씀 ── */}
-      {section('scripture', '③ 성경말씀', `${content.scriptureRef || '본문 미지정'} · ${content.verses.length}절`, (
+      {section('scripture', '③ 성경말씀', `${scriptureRefsLine(content) || '본문 미지정'} · ${content.verses.length + content.verses2.length}절`, (
         <>
-          <div>
-            <label htmlFor={`${formId}-2`} className="block text-2xs font-bold text-gray-500 mb-1">본문</label>
-            <input id={`${formId}-2`} className={inputCls + ' w-full'} value={content.scriptureRef} placeholder="요한복음 3:1-12"
-              onChange={e => patch({ scriptureRef: e.target.value })} />
-          </div>
-
-          <div className="p-2.5 bg-gray-50 rounded-xl space-y-1.5">
-            <label htmlFor={`${formId}-3`} className="block text-2xs font-bold text-gray-500">
-              본문 붙여넣기 — 절 번호가 붙어 있으면 그대로, 없으면 한 줄에 한 절
-            </label>
-            <textarea id={`${formId}-3`}
-              className={inputCls + ' w-full bg-white leading-relaxed'}
-              rows={4}
-              value={versePaste}
-              placeholder={'1 바리새인 중에 니고데모라 하는 사람이 있으니…\n2 그가 밤에 예수께 와서 이르되…'}
-              onChange={e => setVersePaste(e.target.value)}
-            />
-            <button
-              className={addBtn}
-              onClick={() => {
-                const parsed = parseVersesFromText(versePaste)
-                if (parsed.length === 0) { showToast('⚠️ 나눌 본문이 없습니다'); return }
-                patch({ verses: parsed })
-                setVersePaste('')
-                showToast(`📖 ${parsed.length}절로 나눴습니다`)
-              }}
-            >
-              <Plus size={12} /> 절 나누기 ({parseVersesFromText(versePaste).length}절)
-            </button>
-          </div>
-
-          <div className="space-y-1.5">
-            {content.verses.map((v, i) => (
-              <div key={i} className="flex items-start gap-1.5">
-                <input
-                  className={inputCls + ' w-11 shrink-0 text-center'}
-                  value={v.n}
-                  inputMode="numeric"
-                  onChange={e => patchFrom(c => ({ verses: c.verses.map((x, j) => j === i ? { ...x, n: Number(e.target.value) || x.n } : x) }))}
-                />
-                <textarea
-                  className={inputCls + ' flex-1 basis-0 leading-relaxed'}
-                  rows={2}
-                  value={v.t}
-                  onChange={e => patchFrom(c => ({ verses: c.verses.map((x, j) => j === i ? { ...x, t: e.target.value } : x) }))}
-                />
-                <button className={miniBtn} onClick={() => patchFrom(c => ({ verses: c.verses.filter((_, j) => j !== i) }))} aria-label="삭제">
+          {passageEditor('scriptureRef', 'verses')}
+          {hasSecondPassage ? (
+            <div className="pt-3 border-t border-gray-200 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <strong className="text-xs text-slate-800">두 번째 본문</strong>
+                <button className={miniBtn} onClick={removeSecondPassage} aria-label="두 번째 본문 삭제">
                   <Trash2 size={13} />
                 </button>
               </div>
-            ))}
-            <button className={addBtn} onClick={() => patchFrom(c => ({ verses: [...c.verses, { n: c.verses.length + 1, t: '' }] }))}>
-              <Plus size={12} /> 절 추가
+              {passageEditor('scriptureRef2', 'verses2')}
+            </div>
+          ) : (
+            <button className={addBtn} onClick={() => setSecondOpen(true)}>
+              <Plus size={12} /> 두 번째 본문 추가
             </button>
-          </div>
+          )}
 
           {/* 본문이 길어 남는 자리가 메모 한 줄도 안 되면 켜 두어도 칸은 저절로 빠집니다 */}
           <label className="flex items-start gap-1.5 text-2xs text-gray-600 px-0.5 cursor-pointer">
