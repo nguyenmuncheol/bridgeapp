@@ -124,7 +124,7 @@ function BulletinView({
   const [scale, setScale] = useState(1)
   const memoSlotRef = useRef<HTMLDivElement>(null)
   const [memoFits, setMemoFits] = useState(true)
-  const versesRef = useRef<HTMLUListElement>(null)
+  const versesRef = useRef<HTMLDivElement>(null)
   /** 고른 글씨 배율 — ts: 주보 전체, vs: 성경 본문 (아래 useLayoutEffect 가 정합니다) */
   const [fit, setFit] = useState<BulletinFit>({ ts: TYPE_STEPS[0], vs: 1, limitedBy: null, overflowPage: null })
 
@@ -271,6 +271,12 @@ function BulletinView({
     document.fonts?.ready.then(() => { if (alive) pick() })
     return () => { alive = false }
   }, [c])
+
+  /** 3쪽에 실을 본문들. 두 번째는 적은 것이 있을 때만 넣습니다. */
+  const passages = [{ ref: c.scriptureRef, verses: c.verses }]
+  if (c.scriptureRef2.trim() || c.verses2.length > 0) {
+    passages.push({ ref: c.scriptureRef2, verses: c.verses2 })
+  }
 
   /** 예배 순서 한 줄. center 가 있으면 설교처럼 가운데를 크게 씁니다. */
   const orderRow = (o: BulletinOrderItem, key: string) => {
@@ -482,16 +488,23 @@ function BulletinView({
 
             <div><span className="pill">{c.scriptureLabel}</span></div>
 
-            <div className="refline"><span className="ref">{c.scriptureRef}</span></div>
-
-            <ul className="verses" ref={versesRef} style={{ ['--vs' as string]: fit.vs }}>
-              {c.verses.map((v, i) => (
-                <li key={i}>
-                  <span className="n">{v.n}</span>
-                  <span className="t">{v.t}</span>
-                </li>
+            {/* 본문이 두 개면 '위치 → 절들' 묶음을 차례로 놓습니다. 글씨 배율(--vs)은
+                두 본문이 같은 크기로 보이도록 바깥 칸에 한 번만 겁니다. */}
+            <div className="passages" ref={versesRef} style={{ ['--vs' as string]: fit.vs }}>
+              {passages.map((p, pi) => (
+                <div className="passage" key={pi}>
+                  <div className="refline"><span className="ref">{p.ref}</span></div>
+                  <ul className="verses">
+                    {p.verses.map((v, i) => (
+                      <li key={i}>
+                        <span className="n">{v.n}</span>
+                        <span className="t">{v.t}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </ul>
+            </div>
 
             {/* 성경 본문 길이에 따라 남는 공간을 아래 끝까지 자동으로 채웁니다.
                 관리자가 메모 칸을 껐거나, 남는 자리가 메모 한 줄도 안 되면 칸을 그리지
@@ -685,6 +698,7 @@ const CSS = `
 .bl-root .refline .ref{display:inline-block;font-size:calc(11pt * var(--ts));font-weight:800;
   color:var(--navy);letter-spacing:.01em}
 
+.bl-root .passage + .passage{margin-top:6mm}
 .bl-root .verses{margin-top:4.5mm;display:flex;flex-direction:column;gap:calc(1.6mm * var(--vs))}
 /* 🐛 예전에는 align-items:baseline 이었습니다. 절이 두 줄이 되면 번호가 첫 줄
    글자의 기준선에 붙는데, 번호는 배경이 있는 네모라 한 줄짜리와 두 줄짜리가

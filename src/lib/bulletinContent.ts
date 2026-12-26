@@ -113,6 +113,9 @@ export interface BulletinContent {
   scriptureLabel: string
   scriptureRef: string
   verses: BulletinVerse[]
+  /** 두 번째 본문(다른 책·다른 장). 본문이 하나인 주에는 둘 다 비어 있고 주보에도 나오지 않습니다. */
+  scriptureRef2: string
+  verses2: BulletinVerse[]
   /**
    * 본문 아래 '설교 메모' 칸을 둘지. 켜 두어도 본문이 길어 남는 자리가 메모 한 줄도
    * 안 되면 칸은 저절로 빠집니다. 꺼 두면 자리가 남아도 그리지 않습니다.
@@ -202,6 +205,8 @@ export const EMPTY_BULLETIN_CONTENT: BulletinContent = {
   scriptureLabel: '성경말씀',
   scriptureRef: '',
   verses: [],
+  scriptureRef2: '',
+  verses2: [],
   showMemo: true,
 
   messageLabel: 'MESSAGE',
@@ -330,6 +335,8 @@ export function normalizeBulletinContent(raw: unknown): BulletinContent {
     scriptureLabel: asStr(c.scriptureLabel, d.scriptureLabel),
     scriptureRef:   asStr(c.scriptureRef),
     verses:         asVerses(c.verses),
+    scriptureRef2:  asStr(c.scriptureRef2),
+    verses2:        asVerses(c.verses2),
     // 옛 주보에는 이 값이 없습니다 — 예전처럼 메모 칸을 둡니다
     showMemo:       asBool(c.showMemo, d.showMemo),
 
@@ -351,6 +358,10 @@ export function normalizeBulletinContent(raw: unknown): BulletinContent {
   }
 }
 
+/** 본문 위치를 한 줄로. 두 개면 '창세기 1:1-5 / 요한복음 1:1-5', 하나면 그대로입니다. */
+export const scriptureRefsLine = (c: BulletinContent): string =>
+  [c.scriptureRef, c.scriptureRef2].map(r => r.trim()).filter(Boolean).join(' / ')
+
 /** content 에 사람이 읽을 내용이 하나라도 들어 있는지. 빈 껍데기 주보를 거르는 데 씁니다. */
 export function isBulletinContentFilled(c: BulletinContent | null | undefined): boolean {
   if (!c) return false
@@ -360,6 +371,8 @@ export function isBulletinContentFilled(c: BulletinContent | null | undefined): 
     c.messageBody.trim() ||
     c.scriptureRef.trim() ||
     c.verses.length > 0 ||
+    c.scriptureRef2.trim() ||
+    c.verses2.length > 0 ||
     c.churchNews.length > 0 ||
     c.memberNews.length > 0 ||
     c.notices.length > 0
