@@ -19,13 +19,14 @@
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useId } from 'react'
 import {
-  Plus, Trash2, ChevronUp, ChevronDown, Save, Eye, EyeOff, Printer,
+  Plus, Minus, Trash2, ChevronUp, ChevronDown, Save, Eye, EyeOff, Printer,
   RefreshCw, Copy, ChevronRight, Undo2, AlignCenter, Check, AlertTriangle,
 } from 'lucide-react'
 import { UserProfile } from '../../lib/mockData'
 import {
   BulletinContent, BulletinOrderItem, BulletinNewsItem,
   EMPTY_BULLETIN_CONTENT, normalizeBulletinContent,
+  TYPE_SCALE_RANGE, VERSE_SCALE_RANGE, clampScale,
   parseVersesFromText, scriptureRefsLine, buildServingMonths,
   makeServingMonth, nextServingDate, ymOf, MEAL_OPTIONS,
   rollServingForDate, servingMonthsMatchDate,
@@ -52,6 +53,10 @@ const PAGE_NAMES: Record<number, string> = {
   3: '3쪽(성경말씀)',
   4: '4쪽(메시지·섬김표·공지)',
 }
+
+/** 관리자가 직접 정할 수 있는 글씨 배율 두 가지 */
+type ScaleKey = 'typeScale' | 'verseScale'
+const SCALE_RANGES = { typeScale: TYPE_SCALE_RANGE, verseScale: VERSE_SCALE_RANGE }
 
 type AutosaveState = 'idle' | 'pending' | 'saving' | 'saved' | 'error'
 
@@ -239,6 +244,9 @@ export default function BulletinTab({ currentUser, allUsers, showToast }: Bullet
       // (그대로 실으면 안 되는 것은 admin이 직접 지우고 새로 씁니다).
       date: formatBulletinDisplay(dateStr),
       sermon: { ...prev.sermon, title: '', sub: '' },
+      // 글씨 크기는 그 주 내용 길이에 맞춘 것이라 자동으로 되돌립니다
+      typeScale: null,
+      verseScale: null,
       scriptureRef: '',
       verses: [],
       scriptureRef2: '',
@@ -618,6 +626,13 @@ export default function BulletinTab({ currentUser, allUsers, showToast }: Bullet
   const prayerUserIdAt = (mi: number, ri: number) =>
     content.prayerAssignments.find(a => a.monthIndex === mi && a.rowIndex === ri)?.userId || ''
 
+  /** 글씨 배율을 한 단계 키우거나 줄입니다. 자동이었으면 지금 걸린 크기에서 시작합니다. */
+  const stepScale = (key: ScaleKey, dir: 1 | -1) => {
+    const auto = (key === 'typeScale' ? fit?.ts : fit?.vs) ?? 1
+    const range = SCALE_RANGES[key]
+    patchFrom(c => ({ [key]: clampScale((c[key] ?? auto) + dir * range.step, range) }))
+  }
+
   /** 본문 하나(위치 · 붙여넣기 · 절 목록)를 고치는 칸. 첫 번째·두 번째 본문이 함께 씁니다. */
   const passageEditor = (
     refKey: 'scriptureRef' | 'scriptureRef2',
@@ -771,7 +786,15 @@ export default function BulletinTab({ currentUser, allUsers, showToast }: Bullet
           </p>
         ) : (
           // 이 주보에 걸린 글씨 배율 — 미리보기를 닫아 둬도 보이도록 버튼 바로 아래에 둡니다
-          fit && <FitNotice fit={fit} />
+          fit && !isLoading && (
+            <FitControls
+              fit={fit}
+              typeScale={content.typeScale}
+              verseScale={content.verseScale}
+              onStep={stepScale}
+              onAuto={key => patch({ [key]: null })}
+            />
+          )
         )}
 
         {/* 자동 저장 상태 */}
@@ -1105,38 +1128,78 @@ export default function BulletinTab({ currentUser, allUsers, showToast }: Bullet
 }
 
 /**
- * 상단 버튼 아래 안내 — 이 주보에 걸린 글씨 크기와 그렇게 된 까닭.
- * 글씨가 줄었으면 어느 쪽 때문인지 알려 줘서, 그 쪽 내용을 조금 덜어 내면
+ * 상단 버튼 아래 — 이 주보에 걸린 글씨 크기를 보여 주고 [−][+]로 조절합니다.
+ * 손대지 않으면 자동이고, 조절한 뒤에는 [자동으로]로 되돌릴 수 있습니다.
+ * 자동으로 줄었으면 어느 쪽 때문인지 알려 줘서, 그 쪽 내용을 조금 덜어 내면
  * 다시 커진다는 것을 바로 알 수 있게 합니다.
  */
-function FitNotice({ fit }: { fit: BulletinFit }) {
+function FitControls({ fit, typeScale, verseScale, onStep, onAuto }: {
+  fit: BulletinFit
+  typeScale: number | null
+  verseScale: number | null
+  onStep: (key: ScaleKey, dir: 1 | -1) => void
+  onAuto: (key: ScaleKey) => void
+}) {
   const x = (n: number) => `${Number(n.toFixed(2))}배`
-  const isMax = fit.ts >= MAX_TYPE_SCALE
+
+  const row = (key: ScaleKey, label: string, manual: number | null, auto: number, note: string) => {
+    const value = manual ?? auto
+    const { min, max } = SCALE_RANGES[key]
+    const btn = 'tap-area-y relative w-8 h-8 shrink-0 bg-white border border-gray-200 rounded-lg text-slate-700 hover:bg-gray-100 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center'
+    return (
+      <div>
+        <div className="flex items-center gap-1.5">
+          <strong className="text-slate-800">{label}</strong>
+          {manual === null ? (
+            <span className="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-3xs font-bold">자동</span>
+          ) : (
+            <button
+              onClick={() => onAuto(key)}
+              aria-label={`${label} 자동으로 되돌리기`}
+              className="tap-area-y relative px-1.5 py-0.5 rounded-md bg-slate-200 hover:bg-slate-300 text-slate-700 text-3xs font-bold cursor-pointer flex items-center gap-1"
+            >
+              <Undo2 size={10} /> 자동으로
+            </button>
+          )}
+          <button className={btn + ' ml-auto'} disabled={value <= min} onClick={() => onStep(key, -1)} aria-label={`${label} 작게`}>
+            <Minus size={13} />
+          </button>
+          <span className="w-12 text-center font-bold text-slate-800 tabular-nums">{x(value)}</span>
+          <button className={btn} disabled={value >= max} onClick={() => onStep(key, 1)} aria-label={`${label} 크게`}>
+            <Plus size={13} />
+          </button>
+        </div>
+        <p className="mt-0.5 text-3xs text-gray-500">{note}</p>
+      </div>
+    )
+  }
+
+  const typeNote = typeScale !== null
+    ? '직접 정한 크기입니다. 내용이 바뀌어도 그대로 유지됩니다.'
+    : fit.ts >= MAX_TYPE_SCALE
+      ? '모든 쪽에 여유가 있어 자동으로 가장 크게 넣었습니다.'
+      : `${fit.limitedBy ? PAGE_NAMES[fit.limitedBy] : '내용'}이 꽉 차서 주보 전체를 조금 줄였습니다. 이 쪽 내용을 덜어 내면 다시 커집니다.`
+  const verseNote = verseScale !== null
+    ? '직접 정한 크기입니다. 내용이 바뀌어도 그대로 유지됩니다.'
+    : fit.vs > 1
+      ? '구절이 짧아 본문만 더 크게 넣었습니다.'
+      : '구절이 길어 따로 키우지 않았습니다.'
+
   return (
-    <div className="bg-slate-50 border border-slate-100 rounded-xl px-3 py-2.5 space-y-1.5 text-2xs leading-relaxed text-slate-600">
-      {fit.overflowPage ? (
+    <div className="bg-slate-50 border border-slate-100 rounded-xl px-3 py-2.5 space-y-2 text-2xs leading-relaxed text-slate-600">
+      {fit.overflowPage && (
         <p className="flex gap-1.5 font-bold text-rose-600">
           <AlertTriangle size={13} className="shrink-0 mt-px" />
-          <span>{PAGE_NAMES[fit.overflowPage]} 글이 넘쳐 아래가 잘립니다. 글씨를 가장 작게(1배) 해도
-            들어가지 않으니 이 쪽 내용을 줄여 주세요.</span>
-        </p>
-      ) : (
-        <p>
-          <strong className="text-slate-800">글씨 크기 {x(fit.ts)}</strong>
-          {isMax ? (
-            <> (최대) — 모든 쪽에 여유가 있어 가장 크게 넣었습니다.</>
-          ) : (
-            <> (최대 {x(MAX_TYPE_SCALE)}) — {fit.limitedBy ? PAGE_NAMES[fit.limitedBy] : '내용'}이 꽉 차서
-              주보 전체를 조금 줄였습니다. 이 쪽 내용을 덜어 내면 다시 커집니다.</>
-          )}
+          <span>
+            {PAGE_NAMES[fit.overflowPage]} 글이 넘쳐 아래가 잘립니다.{' '}
+            {typeScale !== null || verseScale !== null
+              ? '글씨를 작게 하거나 이 쪽 내용을 줄여 주세요.'
+              : '이 쪽 내용을 줄이거나 아래에서 글씨를 더 작게 해 주세요.'}
+          </span>
         </p>
       )}
-      <p>
-        <strong className="text-slate-800">성경 본문 {fit.vs > 1 ? x(fit.vs) : '기본 크기'}</strong>
-        {fit.vs > 1
-          ? <> — 구절이 짧아 본문만 더 크게 넣었습니다.</>
-          : <> — 구절이 길어 따로 키우지 않았습니다.</>}
-      </p>
+      {row('typeScale', '전체 글씨', typeScale, fit.ts, typeNote)}
+      {row('verseScale', '성경 본문', verseScale, fit.vs, verseNote)}
     </div>
   )
 }

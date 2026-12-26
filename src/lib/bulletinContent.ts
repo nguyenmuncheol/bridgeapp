@@ -96,6 +96,11 @@ export interface BulletinSermon {
 export interface BulletinContent {
   churchName: string
 
+  /** 주보 전체 글씨 배율. null 이면 내용 길이에 맞춰 자동으로 고릅니다. */
+  typeScale: number | null
+  /** 성경 본문 글씨 배율(전체 배율에 곱함). null 이면 자동입니다. */
+  verseScale: number | null
+
   // 1쪽 · 표지
   date: string
   dateSub: string
@@ -178,6 +183,8 @@ export const HOMEPAGE_QR_LABEL = '교회홈페이지'
 /** 새 주보를 만들 때의 기본값. 매주 바뀌지 않는 항목은 미리 채워 둡니다. */
 export const EMPTY_BULLETIN_CONTENT: BulletinContent = {
   churchName: 'THE BRIDGE CHURCH · HANOI',
+  typeScale: null,
+  verseScale: null,
 
   date: '',
   dateSub: '주일예배 · 오전 11:00',
@@ -233,6 +240,18 @@ type Unknown = Record<string, unknown>
 const asObj = (v: unknown): Unknown => (v && typeof v === 'object' && !Array.isArray(v) ? v as Unknown : {})
 const asArr = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
 const asStr = (v: unknown, fallback = ''): string => (typeof v === 'string' ? v : fallback)
+/** 관리자가 [−][+]로 고를 수 있는 글씨 배율의 범위와 한 번에 바뀌는 폭 */
+export const TYPE_SCALE_RANGE = { min: 0.8, max: 1.2, step: 0.02 }
+export const VERSE_SCALE_RANGE = { min: 0.7, max: 1.6, step: 0.05 }
+
+/** 배율을 범위 안으로 맞추고, 더하고 빼며 생기는 소수점 찌꺼기를 없앱니다 */
+export const clampScale = (n: number, range: { min: number; max: number }): number =>
+  Math.round(Math.min(range.max, Math.max(range.min, n)) * 100) / 100
+
+/** 숫자가 아니면(옛 주보 포함) null = 자동 */
+const asScale = (v: unknown, range: { min: number; max: number }): number | null =>
+  typeof v === 'number' && Number.isFinite(v) ? clampScale(v, range) : null
+
 const asBool = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolean' ? v : fallback)
 
 const asOrderList = (v: unknown, fallback: BulletinOrderItem[]): BulletinOrderItem[] => {
@@ -315,6 +334,8 @@ export function normalizeBulletinContent(raw: unknown): BulletinContent {
 
   return {
     churchName: asStr(c.churchName, d.churchName),
+    typeScale:  asScale(c.typeScale, TYPE_SCALE_RANGE),
+    verseScale: asScale(c.verseScale, VERSE_SCALE_RANGE),
 
     date:      asStr(c.date, d.date),
     dateSub:   asStr(c.dateSub, d.dateSub),

@@ -1,7 +1,7 @@
 'use client'
 
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { BulletinContent, BulletinOrderItem, MEMO_LABEL } from '../../lib/bulletinContent'
+import { BulletinContent, BulletinNewsItem, BulletinOrderItem, MEMO_LABEL } from '../../lib/bulletinContent'
 
 /**
  * 주보 렌더러 — 웹 보기와 인쇄본을 **같은 코드**로 그립니다.
@@ -34,13 +34,13 @@ import { BulletinContent, BulletinOrderItem, MEMO_LABEL } from '../../lib/bullet
  * 이 주보에 실제로 걸린 글씨 크기와 그렇게 된 까닭 — 관리자 미리보기 아래 안내에 씁니다.
  */
 export interface BulletinFit {
-  /** 주보 전체 글씨 배율 (TYPE_STEPS 중 하나) */
+  /** 주보 전체 글씨 배율 (TYPE_STEPS 중 하나, 또는 관리자가 정한 값) */
   ts: number
-  /** 성경 본문 배율 (1 또는 VERSE_STEPS 중 하나) */
+  /** 성경 본문 배율 (1 또는 VERSE_STEPS 중 하나, 또는 관리자가 정한 값) */
   vs: number
   /** 최대 배율에서 넘쳐 줄이게 만든 쪽 번호(1~4). 최대 배율이 그대로 들어가면 null */
   limitedBy: number | null
-  /** 가장 작은 배율(1)로도 넘쳐 아래가 잘리는 쪽 번호. 없으면 null */
+  /** 지금 배율(자동이면 가장 작은 1)로도 넘쳐 아래가 잘리는 쪽 번호. 없으면 null */
   overflowPage: number | null
 }
 
@@ -187,6 +187,9 @@ function BulletinView({
   //   ② 그 크기에서, 메모 칸이 VERSE_MEMO_KEEP_MM 이상 남는 가장 큰 --vs 를 고릅니다.
   //      본문이 넘치면 메모 자리는 0 이 되므로 '넘침'도 같은 잣대로 걸러집니다.
   //
+  // 관리자가 배율을 직접 정했으면(c.typeScale / c.verseScale) 고르지 않고 그 값을 그대로
+  // 씁니다. 이때도 넘치는 쪽은 재서 알려 줍니다.
+  //
   // useLayoutEffect 라 화면에 그려지기 전에 끝나 깜빡이지 않습니다. 글꼴이 늦게
   // 들어오면 글자 폭이 바뀌므로 document.fonts.ready 뒤에 한 번 더 잽니다.
   // 화면 축소(zoom)와 상관없도록 px 대신 쪽 높이(210mm)에 대한 비율로 잽니다.
@@ -237,28 +240,27 @@ function BulletinView({
     }
 
     const measure = () => {
-      ul.style.setProperty('--vs', '1')
-      let ts: number = TYPE_STEPS[TYPE_STEPS.length - 1]
+      // 본문을 직접 줄여 둔 주에는 줄인 크기로 재야 전체 글씨가 괜히 작아지지 않습니다
+      ul.style.setProperty('--vs', String(Math.min(1, c.verseScale ?? 1)))
+      let ts: number = c.typeScale ?? TYPE_STEPS[TYPE_STEPS.length - 1]
       let limitedBy: number | null = null
-      for (const step of TYPE_STEPS) {
+      for (const step of c.typeScale === null ? TYPE_STEPS : []) {
         root.style.setProperty('--ts', String(step))
         const over = pageNo(overflowPage())
         if (!over) { ts = step; break }
         if (limitedBy === null) limitedBy = over   // 최대 배율에서 넘친 쪽
       }
       root.style.setProperty('--ts', String(ts))
-      // 가장 작게 해도 꼬릿말 선까지 내려오면 정말 잘리는 것 — 경고용
-      const stillOver = pageNo(overflowPage(PAGE_CLIP_MM))
-
       const need = c.showMemo ? VERSE_MEMO_KEEP_MM : 5
-      let vs = 1
-      for (const step of VERSE_STEPS) {
+      let vs = c.verseScale ?? 1
+      for (const step of c.verseScale === null ? VERSE_STEPS : []) {
         ul.style.setProperty('--vs', String(step))
         if (slotMm() >= need) { vs = step; break }
       }
       ul.style.setProperty('--vs', String(vs))
 
-      const overflow = stillOver || null
+      // 고른 크기로 꼬릿말 선까지 내려오면 정말 잘리는 것 — 경고용
+      const overflow = pageNo(overflowPage(PAGE_CLIP_MM)) || null
       setFit(prev => (
         prev.ts === ts && prev.vs === vs && prev.limitedBy === limitedBy && prev.overflowPage === overflow
           ? prev
@@ -271,6 +273,11 @@ function BulletinView({
     document.fonts?.ready.then(() => { if (alive) pick() })
     return () => { alive = false }
   }, [c])
+
+  /** 제목도 내용도 비어 있는 소식 칸은 없는 것으로 칩니다 */
+  const filledNews = (list: BulletinNewsItem[]) => list.filter(n => n.title.trim() || n.body.trim())
+  const churchNews = filledNews(c.churchNews)
+  const memberNews = filledNews(c.memberNews)
 
   /** 3쪽에 실을 본문들. 두 번째는 적은 것이 있을 때만 넣습니다. */
   const passages = [{ ref: c.scriptureRef, verses: c.verses }]
@@ -455,28 +462,36 @@ function BulletinView({
             <div className="blob" style={{ width: '56mm', height: '56mm', background: 'var(--light)', top: '-22mm', left: '-16mm', opacity: 0.55 }} />
             <div className="blob seam-b-l" />
 
-            <div><span className="pill">{c.churchNewsLabel}</span></div>
-            <div className="news-in">
-              {c.churchNews.map((n, i) => (
-                <div className="block" key={i}>
-                  <h3>{multiline(n.title)}</h3>
-                  <p>{multiline(n.body)}</p>
+            {/* 소식이 없는 쪽은 제목까지 통째로 뺍니다 */}
+            {churchNews.length > 0 && (
+              <>
+                <div><span className="pill">{c.churchNewsLabel}</span></div>
+                <div className="news-in">
+                  {churchNews.map((n, i) => (
+                    <div className="block" key={i}>
+                      <h3>{multiline(n.title)}</h3>
+                      <p>{multiline(n.body)}</p>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </>
+            )}
 
-            {/* 교우소식은 남는 공간의 가운데에 — 내용 길이에 따라 자동으로 자리잡습니다 */}
-            <div className="membernews">
-              <div><span className="pill soft">{c.memberNewsLabel}</span></div>
-              <div className="newsbox">
-                {c.memberNews.map((n, i) => (
-                  <div className="block" key={i}>
-                    <h3>{multiline(n.title)}</h3>
-                    <p>{multiline(n.body)}</p>
-                  </div>
-                ))}
+            {/* 교우소식은 남는 공간의 가운데에 — 내용 길이에 따라 자동으로 자리잡습니다.
+                교회소식이 없는 주에는 쪽 맨 위에서 시작합니다(.first). */}
+            {memberNews.length > 0 && (
+              <div className={`membernews${churchNews.length === 0 ? ' first' : ''}`}>
+                <div><span className="pill soft">{c.memberNewsLabel}</span></div>
+                <div className="newsbox">
+                  {memberNews.map((n, i) => (
+                    <div className="block" key={i}>
+                      <h3>{multiline(n.title)}</h3>
+                      <p>{multiline(n.body)}</p>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             {foot(2)}
           </article>
@@ -613,6 +628,7 @@ const CSS = `
    위아래 margin 을 auto 로 두면 남는 공간이 반씩 나뉘어 자동으로 자리를 잡고,
    교회소식이 길어 남는 공간이 없으면 그대로 바로 아래에 붙습니다. */
 .bl-root .membernews{margin-top:auto;margin-bottom:auto;padding:6mm 0}
+.bl-root .membernews.first{margin-top:0;padding-top:0}
 
 .bl-root .page > .foot{
   position:absolute;left:var(--pad);right:var(--pad);
